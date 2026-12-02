@@ -1,8 +1,8 @@
-package com.gdg.textalk.lab.client;
+package com.gdg.textalk.domain.ai.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gdg.textalk.lab.config.GeminiProperties;
-import com.gdg.textalk.lab.dto.GeminiDtos;
+import com.gdg.textalk.domain.ai.config.GeminiProperties;
+import com.gdg.textalk.domain.ai.dto.GeminiDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -34,15 +34,15 @@ public class GeminiClient {
     }
 
     public String generateJson(String systemPrompt, String userInput, Map<String, Object> responseSchema) {
-        GeminiDtos.Request request = new GeminiDtos.Request(
-                GeminiDtos.SystemInstruction.of(systemPrompt),
-                java.util.List.of(GeminiDtos.Content.userText(userInput)),
-                new GeminiDtos.GenerationConfig("application/json", responseSchema)
+        GeminiDto.Request request = new GeminiDto.Request(
+                GeminiDto.SystemInstruction.of(systemPrompt),
+                java.util.List.of(GeminiDto.Content.userText(userInput)),
+                new GeminiDto.GenerationConfig("application/json", responseSchema)
         );
 
         String path = "/v1beta/models/" + props.getModel() + ":generateContent";
 
-        GeminiDtos.Response response;
+        GeminiDto.Response response;
         try {
             response = webClient.post()
                     .uri(uriBuilder -> uriBuilder
@@ -52,7 +52,7 @@ public class GeminiClient {
                     .contentType(MediaType.APPLICATION_JSON)
                     .bodyValue(request)
                     .retrieve()
-                    .bodyToMono(GeminiDtos.Response.class)
+                    .bodyToMono(GeminiDto.Response.class)
                     .timeout(TIMEOUT)
                     .retryWhen(Retry.backoff(MAX_RETRY, Duration.ofSeconds(2))
                             .filter(this::isRetryable)
