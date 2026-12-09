@@ -14,7 +14,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-// STEP 1~5 세션 생성 및 단계별 저장. (STEP3 역질문·STEP6 피드백 AI 는 별도)
 @Service
 @RequiredArgsConstructor
 public class LearningService {
@@ -23,7 +22,6 @@ public class LearningService {
     private final UserRepository userRepository;
     private final DailySentenceRepository dailySentenceRepository;
 
-    // 오늘의 문장으로 새 학습 세션 시작
     @Transactional
     public SessionResponseDto startSession(Long userId) {
         User user = userRepository.findById(userId)
@@ -67,7 +65,6 @@ public class LearningService {
         s.saveStep4(req.claim(), req.reason(), req.example());
     }
 
-    // STEP5 제출: DB 선저장(COMPLETED) 후 AI 호출(STEP6)로 넘김 → AI 실패해도 답변 보존
     @Transactional
     public SessionResponseDto submitStep5(Long sessionId, Step5Request req) {
         LearningSession s = findSession(sessionId);

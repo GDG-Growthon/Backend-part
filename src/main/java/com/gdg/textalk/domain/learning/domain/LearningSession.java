@@ -9,7 +9,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-// "오늘의 문장" 1회 학습 = 한 세션. MVP: 한 세션 = 한 행(step1~5 컬럼 저장).
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -31,7 +30,6 @@ public class LearningSession {
     @Column(nullable = false)
     private SessionStatus status = SessionStatus.IN_PROGRESS;
 
-    // 현재 진행 단계(1~6). 중단·재진입 시 이어갈 지점.
     @Column(nullable = false)
     private int currentStep = 1;
 
@@ -41,11 +39,9 @@ public class LearningSession {
     @Column(nullable = false)
     private LocalDateTime updatedAt = LocalDateTime.now();
 
-    // STEP 1: 주제 이해
     @Column(columnDefinition = "TEXT")
     private String step1Explanation;
 
-    // STEP 2: 스스로 질문하고 답하기
     @Column(columnDefinition = "TEXT")
     private String step2MyQuestion;
     @Column(columnDefinition = "TEXT")
@@ -57,11 +53,9 @@ public class LearningSession {
     @Column(columnDefinition = "TEXT")
     private String step2Answer2;
 
-    // STEP 3: 직접 설명 (사용자 답변)
     @Column(columnDefinition = "TEXT")
     private String step3UserAnswer;
 
-    // STEP 4: 생각 구조화 (주장/근거/사례)
     @Column(columnDefinition = "TEXT")
     private String step4Claim;
     @Column(columnDefinition = "TEXT")
@@ -69,7 +63,6 @@ public class LearningSession {
     @Column(columnDefinition = "TEXT")
     private String step4Example;
 
-    // STEP 5: 내 생각 표현 (말하기/글쓰기 택1)
     @Enumerated(EnumType.STRING)
     @Column
     private Step5Mode step5Mode;
@@ -82,8 +75,6 @@ public class LearningSession {
         this.user = user;
         this.dailySentence = dailySentence;
     }
-
-    // ---- 단계별 저장 (setter 대신 의도 있는 메서드) ----
 
     public void saveStep1(String explanation) {
         this.step1Explanation = explanation;

@@ -1,4 +1,4 @@
-package com.gdg.textalk.lab.dto;
+package com.gdg.textalk.domain.ai.dto;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.util.List;
 import java.util.Map;
 
-public class GeminiDtos {
+public class GeminiDto {
 
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
