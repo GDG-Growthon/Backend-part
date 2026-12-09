@@ -1,6 +1,8 @@
 spring:
   application:
     name: Textalk
+  main:
+    web-application-type: servlet
 
   datasource:
     url: ${DB_URL}
@@ -19,3 +21,13 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+gemini:
+  api-key: ${GEMINI_API_KEY}
+  model: gemini-3.5-flash-lite
+  base-url: https://generativelanguage.googleapis.com
+
+logging:
+  level:
+    root: INFO
+    com.gdg.textalk: INFO

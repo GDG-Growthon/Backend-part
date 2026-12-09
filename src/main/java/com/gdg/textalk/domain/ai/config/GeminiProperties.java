@@ -1,4 +1,4 @@
-package com.gdg.textalk.lab.config;
+package com.gdg.textalk.domain.ai.config;
 
 import lombok.Getter;
 import lombok.Setter;

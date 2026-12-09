@@ -1,9 +1,13 @@
-package com.gdg.textalk.lab.runner;
+package com.gdg.textalk.domain.ai.runner;
 
-import com.gdg.textalk.lab.client.GeminiClient;
+import com.gdg.textalk.domain.ai.client.GeminiClient;
+import com.gdg.textalk.domain.ai.dto.LearningDataDto;
+import com.gdg.textalk.domain.ai.prompt.PromptLoader;
+import com.gdg.textalk.domain.sentence.service.DailySentenceConcurrency;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 import java.io.BufferedReader;
@@ -15,28 +19,26 @@ import java.util.Map;
 @Slf4j
 @Component
 @RequiredArgsConstructor
+@Profile("experiment") // experiment 프로필 활성화 시 클래스 실행. 이전엔 프로그램 시작 시 LLM 구동
 public class ExperimentRunner implements CommandLineRunner {
 
     private final GeminiClient gemini;
+    private final DailySentenceConcurrency dailySentenceConcurrency;
+    private final PromptLoader promptLoader;
 
     private final BufferedReader reader =
             new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
 
-    private static final List<String> SAMPLE_SENTENCES = List.of(
-            "실패는 성공의 어머니다.",
-            "자유에는 책임이 따른다.",
-            "과정은 결과만큼 중요하다."
-    );
+
 
     @Override
     public void run(String... args) throws Exception {
         System.out.println("\n================ TEXTALK LLM 실험 (대화형) ================");
 
-        int round = 0;
         boolean again = true;
+
         while (again) {
-            String todaySentence = SAMPLE_SENTENCES.get(round % SAMPLE_SENTENCES.size());
-            round++;
+            String todaySentence = dailySentenceConcurrency.getTodaySentence().content();
 
             System.out.println("\n──────────────────────────────────────────");
             System.out.println("📜 오늘의 문장: " + todaySentence);
@@ -44,18 +46,47 @@ public class ExperimentRunner implements CommandLineRunner {
             String userExplanation = ask(
                     "\n[STEP 1] 이 문장을 초등학생도 이해할 수 있게, 자신의 언어로 쉽게 풀어 설명해보세요.\n> ");
 
+            String selfQuestion = ask(
+                    "\n[STEP 2] 오늘의 문장에 대해 스스로 질문을 만들어보세요.\n> ");
+
+            String selfAnswer = ask(
+                    "\n[STEP 2] 자신이 만든 질문에 답해보세요.\n> ");
+
             System.out.println("\n----- [STEP 3] AI 역질문 생성 -----");
-            String aiQuestion = runStep3(todaySentence, userExplanation);
+            String aiQuestion = runStep3(todaySentence, userExplanation, selfQuestion, selfAnswer);
 
             String userAnswer = "";
             if (aiQuestion != null) {
                 userAnswer = ask("\n[STEP 3] 위 AI 질문에 답해보세요.\n> ");
             }
 
-            System.out.println("\n----- [STEP 6] 단계별 AI 피드백 -----");
-            runStep6(todaySentence, userExplanation, aiQuestion, userAnswer);
+            System.out.println("\n----- [STEP 4] 생각 구조화하기 -----");
 
-            String more = ask("\n다른 문장으로 또 해볼까요? (y / n)\n> ");
+            String claim = ask(
+                    "\n자신의 주장을 작성해주세요.\n> ");
+
+            String reason = ask(
+                    "\n주장을 뒷받침하는 이유를 작성해주세요.\n> ");
+
+            String example = ask(
+                    "\n주장을 뒷받침하는 사례를 작성해주세요.\n> ");
+
+            System.out.println("\n----- [STEP 5] 내 생각 표현하기 -----");
+
+            String finalExpression = ask(
+                    "\n앞서 정리한 내용을 바탕으로 자신의 생각을 표현해주세요.\n> ");
+
+            System.out.println("\n----- [STEP 6] 단계별 AI 피드백 -----");
+            LearningDataDto learningData = new LearningDataDto(
+                    todaySentence, userExplanation,
+                    selfQuestion, selfAnswer,
+                    aiQuestion, userAnswer,
+                    claim, reason, example, finalExpression
+            );
+
+            runStep6(learningData);
+
+            String more = ask("\n다시 학습해볼까요? (y / n)\n> ");
             again = more.trim().equalsIgnoreCase("y");
         }
 
@@ -76,19 +107,15 @@ public class ExperimentRunner implements CommandLineRunner {
         }
     }
 
-    private String runStep3(String todaySentence, String userExplanation) {
-        String systemPrompt = """
-                [임시 프롬프트 — PM 이 준 step3 프롬프트로 교체하세요]
-                너는 학생이 스스로 설명하도록 돕는 학습 코치다.
-                학생의 설명을 듣고, 정답을 알려주지 말고
-                학생이 더 깊이 설명하게 만드는 '역질문' 한 개를 생성하라.
-                반드시 지정된 JSON 형식으로만 답하라.
-                """;
+    private String runStep3(String todaySentence, String userExplanation, String selfQuestion, String selfAnswer) {
+        String systemPrompt = promptLoader.load("step3-question.txt");
 
         String userInput = """
                 오늘의 문장: %s
                 학생의 설명: %s
-                """.formatted(todaySentence, userExplanation);
+                자기 질문(Step 2): %s
+                자기 질문에 대한 답(Step 2): %s
+                """.formatted(todaySentence, userExplanation, selfQuestion, selfAnswer);
 
         Map<String, Object> schema = objectSchema(Map.of(
                 "question", stringProp("학생에게 던질 역질문 한 문장"),
@@ -99,24 +126,27 @@ public class ExperimentRunner implements CommandLineRunner {
         return extractField(raw, "question");
     }
 
-    private void runStep6(String todaySentence, String userExplanation,
-                          String aiQuestion, String userAnswer) {
-        String systemPrompt = """
-                [임시 프롬프트 — PM 이 준 step6 프롬프트로 교체하세요]
-                너는 글쓰기/사고력 피드백 코치다.
-                학생의 답변을 평가하되, 대신 결과물을 완성하지 말고
-                잘한 점과 개선할 점, 그리고 0~100 점수를 제공하라.
-                반드시 지정된 JSON 형식으로만 답하라.
-                """;
+    private void runStep6(LearningDataDto learningData) {
+        String systemPrompt = promptLoader.load("step6-feedback.txt");
 
         String userInput = """
-                오늘의 문장: %s
-                학생의 설명(STEP1): %s
-                AI 역질문(STEP3): %s
-                역질문에 대한 학생의 답변(STEP3): %s
-                """.formatted(todaySentence, userExplanation,
-                aiQuestion == null ? "(없음)" : aiQuestion, userAnswer);
+        오늘의 문장: %s
+        학생의 설명(Step1): %s
+        학생의 자기 질문(Step2): %s
+        자기 질문에 대한 답변(Step2): %s
+        AI 역질문(Step3): %s
+        역질문에 대한 학생의 답변(Step3): %s
+        자신의 주장(Step4): %s
+        주장을 뒷받침하는 근거(Step4): %s
+        주장을 뒷받침하는 사례(Step4): %s
+        최종 내 생각 표현(Step5): %s
+        """.formatted(learningData.todaySentence(), learningData.userExplanation(),
+                learningData.selfQuestion(), learningData.selfAnswer(),
+                learningData.aiQuestion() == null ? "(없음)" : learningData.aiQuestion(),
+                learningData.userAnswer(), learningData.claim(), learningData.reason(),
+                learningData.example(), learningData.finalExpression());
 
+        // 피드백 및 점수 산정 과정 수정 필요(점수가 낮을 시 평균이 아닌 합연산으로 계산하는 문제 식별.)
         Map<String, Object> feedbackItem = objectSchema(Map.of(
                 "strength", stringProp("잘한 점"),
                 "improvement", stringProp("개선할 점"),
