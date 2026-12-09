@@ -71,6 +71,11 @@ public class LearningSession {
     @Column(columnDefinition = "TEXT")
     private String step5SpeechText;
 
+    private Integer totalScore;
+    @Enumerated(EnumType.STRING)
+    @Column
+    private FeedbackStatus feedbackStatus;
+
     public LearningSession(User user, DailySentence dailySentence) {
         this.user = user;
         this.dailySentence = dailySentence;
@@ -117,6 +122,12 @@ public class LearningSession {
 
     public void complete() {
         this.status = SessionStatus.COMPLETED;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void applyFeedbackResult(Integer totalScore, FeedbackStatus feedbackStatus) {
+        this.totalScore = totalScore;
+        this.feedbackStatus = feedbackStatus;
         this.updatedAt = LocalDateTime.now();
     }
 }
