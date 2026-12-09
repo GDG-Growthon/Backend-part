@@ -114,6 +114,12 @@ public class LearningSession {
         touch(3);
     }
 
+    // AI 역질문만 먼저 저장 (사용자 답변은 이후 STEP3 저장 API 에서)
+    public void updateStep3Question(String aiQuestion) {
+        this.step3AiQuestion = aiQuestion;
+        touch(3);
+    }
+
     public void saveStep4(String claim, String reason, String example) {
         this.step4Claim = claim;
         this.step4Reason = reason;

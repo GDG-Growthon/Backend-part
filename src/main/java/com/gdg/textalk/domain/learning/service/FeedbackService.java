@@ -1,6 +1,5 @@
 package com.gdg.textalk.domain.learning.service;
 
-import com.gdg.textalk.domain.ai.dto.FeedbackItem;
 import com.gdg.textalk.domain.ai.dto.FeedbackResult;
 import com.gdg.textalk.domain.ai.dto.ReverseQuestion;
 import com.gdg.textalk.domain.ai.service.AiService;
@@ -32,12 +31,13 @@ public class FeedbackService {
         String sentence = s.getDailySentence().getSentence().getContent();
 
         ReverseQuestion rq = aiService.generateReverseQuestion(sentence, s.getStep1Explanation());
-        s.saveStep3(rq.question(), s.getStep3UserAnswer()); // 질문만 먼저 저장(답변은 이후 STEP3 저장 API)
+        s.updateStep3Question(rq.question()); // 역질문만 저장 (답변은 이후 STEP3 저장 API)
         return rq;
     }
 
     // STEP6: 종합 피드백. AI 실패하면 SKIPPED 로 '생략 완료'.
-    @Transactional
+    // noRollbackFor: AI 실패 시 예외를 잡아 SKIPPED 로 저장하는데, 이 저장이 롤백되지 않도록 함.
+    @Transactional(noRollbackFor = Exception.class)
     public FeedbackResponse createFeedback(Long sessionId) {
         LearningSession s = findSession(sessionId);
         String sentence = s.getDailySentence().getSentence().getContent();
