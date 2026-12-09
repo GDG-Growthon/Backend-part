@@ -4,7 +4,7 @@ TEXTALK 서비스의 백엔드 Repository입니다.
 
 ## 기술 스택
 
-- Language: Java 17
+- Language: Java 21
 - Framework: Spring Boot
 - ORM: Spring Data JPA, Hibernate
 - Database: MySQL
