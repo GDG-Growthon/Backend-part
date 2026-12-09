@@ -10,7 +10,7 @@ description = 'GrowtonDataBase'
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(17)
+        languageVersion = JavaLanguageVersion.of(21)
     }
 }
 
@@ -29,6 +29,8 @@ dependencies {
     annotationProcessor 'org.projectlombok:lombok'
 
     runtimeOnly 'com.mysql:mysql-connector-j'
+
+    implementation 'com.fasterxml.jackson.core:jackson-databind'   // ← 이 줄 추가
 }
 
 tasks.named('test') {
