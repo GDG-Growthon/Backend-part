@@ -19,8 +19,3 @@ spring:
     properties:
       hibernate:
         format_sql: true
-
-  gemini:
-    api-key: ${GEMINI_API_KEY}
-    model: gemini-3.5-flash-lite
-    base-url: https://generativelanguage.googleapis.com

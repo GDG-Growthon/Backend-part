@@ -57,9 +57,7 @@ public class LearningSession {
     @Column(columnDefinition = "TEXT")
     private String step2Answer2;
 
-    // STEP 3: 직접 설명 (AI 역질문 + 답변)
-    @Column(columnDefinition = "TEXT")
-    private String step3AiQuestion;
+    // STEP 3: 직접 설명 (사용자 답변)
     @Column(columnDefinition = "TEXT")
     private String step3UserAnswer;
 
@@ -78,13 +76,7 @@ public class LearningSession {
     @Column(columnDefinition = "TEXT")
     private String step5Writing;
     @Column(columnDefinition = "TEXT")
-    private String step5SpeechText;   // STT 변환 결과
-
-    // STEP 6: 종합 결과
-    private Integer totalScore;       // 실패 시 null
-    @Enumerated(EnumType.STRING)
-    @Column
-    private FeedbackStatus feedbackStatus;
+    private String step5SpeechText;
 
     public LearningSession(User user, DailySentence dailySentence) {
         this.user = user;
@@ -108,15 +100,8 @@ public class LearningSession {
         touch(2);
     }
 
-    public void saveStep3(String aiQuestion, String userAnswer) {
-        this.step3AiQuestion = aiQuestion;
+    public void saveStep3(String userAnswer) {
         this.step3UserAnswer = userAnswer;
-        touch(3);
-    }
-
-    // AI 역질문만 먼저 저장 (사용자 답변은 이후 STEP3 저장 API 에서)
-    public void updateStep3Question(String aiQuestion) {
-        this.step3AiQuestion = aiQuestion;
         touch(3);
     }
 
@@ -132,13 +117,6 @@ public class LearningSession {
         this.step5Writing = writing;
         this.step5SpeechText = speechText;
         touch(5);
-    }
-
-    // STEP6 결과 반영 (AI 피드백 서비스에서 호출)
-    public void applyFeedbackResult(Integer totalScore, FeedbackStatus feedbackStatus) {
-        this.totalScore = totalScore;
-        this.feedbackStatus = feedbackStatus;
-        this.updatedAt = LocalDateTime.now();
     }
 
     private void touch(int step) {

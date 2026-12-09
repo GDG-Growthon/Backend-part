@@ -58,7 +58,7 @@ public class LearningService {
     @Transactional
     public void saveStep3(Long sessionId, Step3Request req) {
         LearningSession s = findSession(sessionId);
-        s.saveStep3(req.aiQuestion(), req.userAnswer());
+        s.saveStep3(req.userAnswer());
     }
 
     @Transactional
