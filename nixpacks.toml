@@ -1,8 +1,0 @@
-[phases.setup]
-nixPkgs = ["jdk21", "gradle"]
-
-[phases.build]
-cmds = ["./gradlew clean bootJar -x test"]
-
-[start]
-cmd = "bash -c 'java -jar $(ls build/libs/*.jar)'"
