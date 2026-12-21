@@ -5,4 +5,4 @@ nixPkgs = ["jdk21", "gradle"]
 cmds = ["./gradlew clean bootJar -x test"]
 
 [start]
-cmd = "java -jar build/libs/*.jar"
+cmd = "bash -c 'java -jar $(ls build/libs/*.jar)'"
