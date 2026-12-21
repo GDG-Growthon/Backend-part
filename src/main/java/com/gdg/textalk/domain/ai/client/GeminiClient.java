@@ -61,7 +61,7 @@ public class GeminiClient {
                     .block();
         } catch (WebClientResponseException e) {
             throw new RuntimeException(
-                    "Gemini 호출 실패: HTTP " + e.getRawStatusCode()
+                    "Gemini 호출 실패: HTTP " + e.getStatusCode().value()
                             + " / 응답: " + e.getResponseBodyAsString(), e);
         } catch (Exception e) {
             throw new RuntimeException("Gemini 호출 실패: " + rootMessage(e), e);
@@ -76,6 +76,41 @@ public class GeminiClient {
         return response.candidates().get(0).content().parts().get(0).text();
     }
 
+    public String transcribe(String base64Audio, String mimeType) {
+        Map<String, Object> body = Map.of(
+                "contents", java.util.List.of(Map.of("role", "user", "parts", java.util.List.of(
+                        Map.of("text", "다음 음성을 한국어 텍스트로 받아써줘. 설명 없이 받아쓴 내용만 출력해."),
+                        Map.of("inline_data", Map.of("mime_type", mimeType, "data", base64Audio))
+                )))
+        );
+
+        String path = "/v1beta/models/" + props.getModel() + ":generateContent";
+        GeminiDto.Response response;
+        try {
+            response = webClient.post()
+                    .uri(uriBuilder -> uriBuilder
+                            .path(path)
+                            .queryParam("key", props.getApiKey())
+                            .build())
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .bodyValue(body)
+                    .retrieve()
+                    .bodyToMono(GeminiDto.Response.class)
+                    .timeout(TIMEOUT)
+                    .retryWhen(Retry.backoff(MAX_RETRY, Duration.ofSeconds(2))
+                            .filter(this::isRetryable))
+                    .block();
+        } catch (Exception e) {
+            throw new RuntimeException("음성 변환 실패: " + rootMessage(e), e);
+        }
+
+        if (response == null || response.candidates() == null || response.candidates().isEmpty()) {
+            throw new RuntimeException("음성 변환 응답이 비어있습니다.");
+        }
+        String text = response.candidates().get(0).content().parts().get(0).text();
+        return text == null ? "" : text.trim();
+    }
+
     public String prettyIfValidJson(String raw) {
         try {
             Object tree = objectMapper.readValue(raw, Object.class);
@@ -87,7 +122,7 @@ public class GeminiClient {
 
     private boolean isRetryable(Throwable t) {
         if (t instanceof WebClientResponseException e) {
-            return RETRYABLE.contains(e.getRawStatusCode());
+            return RETRYABLE.contains(e.getStatusCode().value());
         }
         return true;
     }

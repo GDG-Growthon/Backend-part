@@ -1,0 +1,55 @@
+package com.gdg.textalk.domain.learning.controller;
+
+import com.gdg.textalk.domain.ai.client.GeminiClient;
+import com.gdg.textalk.domain.learning.dto.FeedbackResponse;
+import com.gdg.textalk.domain.learning.service.FeedbackService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import org.springframework.http.HttpStatus;
+
+import java.io.IOException;
+import java.util.Base64;
+import java.util.Map;
+
+@RestController
+@RequiredArgsConstructor
+@RequestMapping("/api/learning")
+public class FeedbackController {
+
+    private final FeedbackService feedbackService;
+    private final GeminiClient geminiClient;
+
+    @PostMapping("/sessions/{sessionId}/feedback")
+    public FeedbackResponse feedback(@PathVariable Long sessionId) {
+        return feedbackService.createFeedback(sessionId);
+    }
+
+    @PostMapping(
+            value = "/transcribe",
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public Map<String, String> transcribe(
+            @RequestParam("file") MultipartFile file) throws IOException {
+
+        if (file.isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "음성 파일이 비어있습니다.");
+        }
+
+        String mimeType = file.getContentType();
+
+        if (mimeType == null || !mimeType.startsWith("audio/")) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "음성 파일만 업로드할 수 있습니다.");
+        }
+
+        String base64Audio = Base64.getEncoder()
+                .encodeToString(file.getBytes());
+
+        return Map.of("text",
+                geminiClient.transcribe(base64Audio, mimeType));
+    }
+}
