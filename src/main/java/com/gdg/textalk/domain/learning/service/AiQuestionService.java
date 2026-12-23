@@ -1,0 +1,62 @@
+package com.gdg.textalk.domain.learning.service;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gdg.textalk.domain.ai.client.GeminiClient;
+import com.gdg.textalk.domain.ai.prompt.PromptLoader;
+import com.gdg.textalk.domain.learning.domain.LearningSession;
+import com.gdg.textalk.domain.learning.dto.AiQuestionResponse;
+import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class AiQuestionService {
+
+    private final GeminiClient geminiClient;
+    private final PromptLoader promptLoader;
+    private final LearningSessionRepository sessionRepository;
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @Transactional(readOnly = true)
+    public AiQuestionResponse generateQuestion(Long sessionId) {
+        LearningSession s = sessionRepository.findById(sessionId)
+                .orElseThrow(() -> new IllegalArgumentException("세션을 찾을 수 없습니다."));
+
+        String systemPrompt = promptLoader.load("step3-question.txt");
+        String userInput = """
+                주제: %s
+                1단계 요약: %s
+                2단계 자문자답: %s / %s
+                """.formatted(
+                s.getDailySentence().getSentence().getContent(),
+                s.getStep1Explanation(),
+                s.getStep2MyQuestion(),
+                s.getStep2Answer1());
+
+        String raw = geminiClient.generateJson(systemPrompt, userInput, questionSchema());
+        return new AiQuestionResponse(extractQuestion(raw));
+    }
+
+    private Map<String, Object> questionSchema() {
+        return Map.of(
+                "type", "object",
+                "properties", Map.of(
+                        "question", Map.of("type", "string")),
+                "required", List.of("question"));
+    }
+
+    private String extractQuestion(String raw) {
+        try {
+            Map<?, ?> map = objectMapper.readValue(raw, Map.class);
+            Object q = map.get("question");
+            return q == null ? "" : q.toString();
+        } catch (Exception e) {
+            throw new IllegalStateException("AI 역질문 생성에 실패했습니다.", e);
+        }
+    }
+}

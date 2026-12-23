@@ -1,6 +1,7 @@
 package com.gdg.textalk.domain.learning.controller;
 
 import com.gdg.textalk.domain.learning.dto.*;
+import com.gdg.textalk.domain.learning.service.AiQuestionService;
 import com.gdg.textalk.domain.learning.service.LearningService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 public class LearningController {
 
     private final LearningService learningService;
+    private final AiQuestionService aiQuestionService;
 
     @Operation(
             summary = "학습 세션 생성"
@@ -46,7 +48,16 @@ public class LearningController {
     }
 
     @Operation(
-            summary = "3단계 설명 제출"
+            summary = "3단계 AI 역질문 조회",
+            description = "1~2단계 답변을 바탕으로 AI가 생성한 역질문 한 개를 반환합니다."
+    )
+    @PostMapping("/sessions/{sessionId}/step3/question")
+    public AiQuestionResponse step3Question(@PathVariable Long sessionId) {
+        return aiQuestionService.generateQuestion(sessionId);
+    }
+
+    @Operation(
+            summary = "3단계 역질문 답변 저장"
     )
     @PutMapping("/sessions/{sessionId}/step3")
     public void step3(@PathVariable Long sessionId, @RequestBody Step3Request req) {
