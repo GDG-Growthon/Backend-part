@@ -12,8 +12,6 @@ public interface DailySentenceRepository
 
     Optional<DailySentence> findByDate(LocalDate date);
 
-    long countByCycle(Long cycle);
-
-    @Query("SELECT MAX(d.cycle) FROM DailySentence d") // JPQL로 처리
+    @Query("SELECT MAX(d.cycle) FROM DailySentence d")
     Long findMaxCycle();
 }

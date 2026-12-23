@@ -17,8 +17,14 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
+    private String email;
+
     @Column
     private String nickname;
+
+    @Column
+    private String picture;
 
     @Column(nullable = false)
     private int streakDays = 0;
@@ -26,8 +32,19 @@ public class User {
     @Column
     private LocalDate lastLearnedDate;
 
-    public User(String nickname) {
+    public User(String email, String nickname, String picture) {
+        this.email = email;
         this.nickname = nickname;
+        this.picture = picture;
+    }
+
+    public void updateProfile(String nickname, String picture) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (picture != null) {
+            this.picture = picture;
+        }
     }
 
     public void updateStreak(LocalDate today) {

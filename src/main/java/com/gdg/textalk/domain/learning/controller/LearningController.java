@@ -48,6 +48,9 @@ public class LearningController {
     }
 
     @Operation(
+            summary = "3단계 설명 제출"
+    )
+    @Operation(
             summary = "3단계 AI 역질문 조회",
             description = "1~2단계 답변을 바탕으로 AI가 생성한 역질문 한 개를 반환합니다."
     )
