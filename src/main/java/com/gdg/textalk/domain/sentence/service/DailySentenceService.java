@@ -36,7 +36,7 @@ public class DailySentenceService {
 
         Long cycle = dailySentenceRepository.findMaxCycle();
 
-        if (cycle == null) { // service 에서 사이클 초기화
+        if (cycle == null) {
             cycle = 1L;
         }
 
