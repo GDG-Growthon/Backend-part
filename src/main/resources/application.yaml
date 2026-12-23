@@ -5,7 +5,10 @@ spring:
   application:
     name: Textalk
   servlet:
-     multipart:
+    encoding:
+      charset: UTF-8
+      force: true
+    multipart:
       max-file-size: 10MB
       max-request-size: 12MB
 
@@ -17,6 +20,7 @@ spring:
   sql:
     init:
       mode: always
+      encoding: UTF-8
 
   jpa:
     defer-datasource-initialization: true

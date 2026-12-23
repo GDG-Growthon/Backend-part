@@ -2,6 +2,7 @@ package com.gdg.textalk.domain.learning.controller;
 
 import com.gdg.textalk.domain.learning.dto.*;
 import com.gdg.textalk.domain.learning.service.LearningService;
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -12,36 +13,57 @@ public class LearningController {
 
     private final LearningService learningService;
 
+    @Operation(
+            summary = "학습 세션 생성"
+    )
     @PostMapping("/sessions")
     public SessionResponseDto start(@RequestParam Long userId) {
         return learningService.startSession(userId);
     }
 
+    @Operation(
+            summary = "학습 세션 조회"
+    )
     @GetMapping("/sessions/{sessionId}")
     public SessionResponseDto get(@PathVariable Long sessionId) {
         return learningService.getSession(sessionId);
     }
 
+    @Operation(
+            summary = "1단계 주제 이해 답변 저장"
+    )
     @PutMapping("/sessions/{sessionId}/step1")
     public void step1(@PathVariable Long sessionId, @RequestBody Step1Request req) {
         learningService.saveStep1(sessionId, req);
     }
 
+    @Operation(
+            summary = "2단계 질문과 답변 저장"
+    )
     @PutMapping("/sessions/{sessionId}/step2")
     public void step2(@PathVariable Long sessionId, @RequestBody Step2Request req) {
         learningService.saveStep2(sessionId, req);
     }
 
+    @Operation(
+            summary = "3단계 설명 제출"
+    )
     @PutMapping("/sessions/{sessionId}/step3")
     public void step3(@PathVariable Long sessionId, @RequestBody Step3Request req) {
         learningService.saveStep3(sessionId, req);
     }
 
+    @Operation(
+            summary = "4단계 생각 구조화 답변 저장"
+    )
     @PutMapping("/sessions/{sessionId}/step4")
     public void step4(@PathVariable Long sessionId, @RequestBody Step4Request req) {
         learningService.saveStep4(sessionId, req);
     }
 
+    @Operation(
+            summary = "5단계 최종 답변 제출"
+    )
     @PostMapping("/sessions/{sessionId}/step5")
     public SessionResponseDto step5(@PathVariable Long sessionId, @RequestBody Step5Request req) {
         return learningService.submitStep5(sessionId, req);
