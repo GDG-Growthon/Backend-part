@@ -7,6 +7,7 @@ import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.service.DailySentenceConcurrency;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -23,8 +24,9 @@ public class LearningController {
             description = "사용자별 오늘의 문장을 기준으로 학습 세션을 생성합니다."
     )
     @PostMapping("/sessions")
-    public SessionResponseDto start(@RequestParam Long userId) {
-
+    public SessionResponseDto start(
+            @AuthenticationPrincipal Long userId
+    ) {
         DailySentenceResponseDto dailySentence =
                 dailySentenceConcurrency.getTodaySentence(userId);
 

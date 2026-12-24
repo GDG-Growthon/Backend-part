@@ -38,11 +38,18 @@ public class SecurityConfig {
                                 "/",
                                 "/oauth2/**",
                                 "/login/**",
-                                "/api/sentences/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/v3/api-docs/**").permitAll()
-                        .anyRequest().permitAll())
+                                "/v3/api-docs/**",
+                                "/error"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                "/api/sentences/monthly"
+                        ).permitAll()
+
+                        .anyRequest().authenticated()
+                )
                 .oauth2Login(oauth -> oauth
                         .userInfoEndpoint(userInfo -> userInfo.userService(customOAuth2UserService))
                         .successHandler(oAuth2SuccessHandler))
