@@ -3,13 +3,13 @@ package com.gdg.textalk.domain.learning.controller;
 import com.gdg.textalk.domain.ai.client.GeminiClient;
 import com.gdg.textalk.domain.learning.dto.FeedbackResponse;
 import com.gdg.textalk.domain.learning.service.FeedbackService;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
 
 import java.io.IOException;
 import java.util.Base64;
@@ -28,37 +28,48 @@ public class FeedbackController {
             description = "학습 세션의 답변을 바탕으로 AI 피드백을 생성합니다."
     )
     @PostMapping("/sessions/{sessionId}/feedback")
-    public FeedbackResponse feedback(@PathVariable Long sessionId) {
+    public FeedbackResponse feedback(
+            @PathVariable Long sessionId
+    ) {
+
         return feedbackService.createFeedback(sessionId);
     }
 
     @Operation(
             summary = "음성 파일을 텍스트로 변환",
-            description = "유저에게 입력받은 음성 파일을 텍스트로 변환합니다."
+            description = "사용자가 업로드한 음성 파일을 텍스트로 변환합니다."
     )
     @PostMapping(
             value = "/transcribe",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
     public Map<String, String> transcribe(
-            @RequestParam("file") MultipartFile file) throws IOException {
+            @RequestParam("file") MultipartFile file
+    ) throws IOException {
 
         if (file.isEmpty()) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "음성 파일이 비어있습니다.");
+            throw new BusinessException(
+                    ErrorCode.EMPTY_AUDIO_FILE
+            );
         }
 
         String mimeType = file.getContentType();
 
         if (mimeType == null || !mimeType.startsWith("audio/")) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "음성 파일만 업로드할 수 있습니다.");
+
+            throw new BusinessException(
+                    ErrorCode.INVALID_AUDIO_FILE
+            );
         }
 
         String base64Audio = Base64.getEncoder()
                 .encodeToString(file.getBytes());
 
-        return Map.of("text",
-                geminiClient.transcribe(base64Audio, mimeType));
+        String text = geminiClient.transcribe(
+                base64Audio,
+                mimeType
+        );
+
+        return Map.of("text", text);
     }
 }
