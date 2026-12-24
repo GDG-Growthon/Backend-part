@@ -7,7 +7,6 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
 
-// 사용자 (최소 버전). 로그인은 추후, 지금은 식별 + 연속 학습일수만.
 @Entity
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -18,8 +17,14 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(unique = true)
+    private String email;
+
     @Column
     private String nickname;
+
+    @Column
+    private String picture;
 
     @Column(nullable = false)
     private int streakDays = 0;
@@ -27,11 +32,21 @@ public class User {
     @Column
     private LocalDate lastLearnedDate;
 
-    public User(String nickname) {
+    public User(String email, String nickname, String picture) {
+        this.email = email;
         this.nickname = nickname;
+        this.picture = picture;
     }
 
-    // 오늘 학습 시 연속 일수 갱신
+    public void updateProfile(String nickname, String picture) {
+        if (nickname != null) {
+            this.nickname = nickname;
+        }
+        if (picture != null) {
+            this.picture = picture;
+        }
+    }
+
     public void updateStreak(LocalDate today) {
         if (lastLearnedDate != null && lastLearnedDate.plusDays(1).equals(today)) {
             this.streakDays += 1;

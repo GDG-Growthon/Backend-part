@@ -1,6 +1,5 @@
 package com.gdg.textalk.domain.ai.client;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gdg.textalk.domain.ai.config.GeminiProperties;
 import com.gdg.textalk.domain.ai.dto.GeminiDto;
 import lombok.extern.slf4j.Slf4j;
@@ -24,7 +23,6 @@ public class GeminiClient {
 
     private final WebClient webClient;
     private final GeminiProperties props;
-    private final ObjectMapper objectMapper = new ObjectMapper();
 
     public GeminiClient(GeminiProperties props) {
         this.props = props;
@@ -109,15 +107,6 @@ public class GeminiClient {
         }
         String text = response.candidates().get(0).content().parts().get(0).text();
         return text == null ? "" : text.trim();
-    }
-
-    public String prettyIfValidJson(String raw) {
-        try {
-            Object tree = objectMapper.readValue(raw, Object.class);
-            return objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(tree);
-        } catch (Exception e) {
-            return "[⚠ JSON 파싱 실패] 원본 응답:\n" + raw;
-        }
     }
 
     private boolean isRetryable(Throwable t) {

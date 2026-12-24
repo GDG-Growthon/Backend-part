@@ -21,5 +21,7 @@ public interface DailySentenceRepository
             FROM DailySentence d
             WHERE d.user.id = :userId
             """)
-    Long findMaxCycleByUserId(@Param("userId") Long userId);
+    Long findMaxCycleByUserId(
+            @Param("userId") Long userId
+    );
 }

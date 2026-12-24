@@ -1,6 +1,7 @@
 package com.gdg.textalk.domain.learning.controller;
 
 import com.gdg.textalk.domain.learning.dto.*;
+import com.gdg.textalk.domain.learning.service.AiQuestionService;
 import com.gdg.textalk.domain.learning.service.LearningService;
 import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.service.DailySentenceConcurrency;
@@ -15,6 +16,7 @@ public class LearningController {
 
     private final LearningService learningService;
     private final DailySentenceConcurrency dailySentenceConcurrency;
+    private final AiQuestionService aiQuestionService;
 
     @Operation(
             summary = "학습 세션 생성",
@@ -44,7 +46,10 @@ public class LearningController {
             summary = "1단계 주제 이해 답변 저장"
     )
     @PutMapping("/sessions/{sessionId}/step1")
-    public void step1(@PathVariable Long sessionId, @RequestBody Step1Request req) {
+    public void step1(
+            @PathVariable Long sessionId,
+            @RequestBody Step1Request req
+    ) {
         learningService.saveStep1(sessionId, req);
     }
 
@@ -52,15 +57,32 @@ public class LearningController {
             summary = "2단계 질문과 답변 저장"
     )
     @PutMapping("/sessions/{sessionId}/step2")
-    public void step2(@PathVariable Long sessionId, @RequestBody Step2Request req) {
+    public void step2(
+            @PathVariable Long sessionId,
+            @RequestBody Step2Request req
+    ) {
         learningService.saveStep2(sessionId, req);
     }
 
     @Operation(
-            summary = "3단계 설명 제출"
+            summary = "3단계 AI 역질문 생성",
+            description = "1~2단계 답변을 바탕으로 AI가 생성한 역질문 한 개를 반환합니다."
+    )
+    @PostMapping("/sessions/{sessionId}/step3/question")
+    public AiQuestionResponse step3Question(
+            @PathVariable Long sessionId
+    ) {
+        return aiQuestionService.generateQuestion(sessionId);
+    }
+
+    @Operation(
+            summary = "3단계 역질문 답변 저장"
     )
     @PutMapping("/sessions/{sessionId}/step3")
-    public void step3(@PathVariable Long sessionId, @RequestBody Step3Request req) {
+    public void step3(
+            @PathVariable Long sessionId,
+            @RequestBody Step3Request req
+    ) {
         learningService.saveStep3(sessionId, req);
     }
 
@@ -68,7 +90,10 @@ public class LearningController {
             summary = "4단계 생각 구조화 답변 저장"
     )
     @PutMapping("/sessions/{sessionId}/step4")
-    public void step4(@PathVariable Long sessionId, @RequestBody Step4Request req) {
+    public void step4(
+            @PathVariable Long sessionId,
+            @RequestBody Step4Request req
+    ) {
         learningService.saveStep4(sessionId, req);
     }
 
@@ -76,7 +101,10 @@ public class LearningController {
             summary = "5단계 최종 답변 제출"
     )
     @PostMapping("/sessions/{sessionId}/step5")
-    public SessionResponseDto step5(@PathVariable Long sessionId, @RequestBody Step5Request req) {
+    public SessionResponseDto step5(
+            @PathVariable Long sessionId,
+            @RequestBody Step5Request req
+    ) {
         return learningService.submitStep5(sessionId, req);
     }
 }
