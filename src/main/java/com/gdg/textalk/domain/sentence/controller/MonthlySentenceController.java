@@ -17,7 +17,8 @@ public class MonthlySentenceController {
 
     @Operation(
             summary = "이달의 문장 조회",
-            description = "매월 27일부터 공개되는 월간 테스트용 딜레마 문장을 반환합니다."
+            description = "매월 27일에 갱신되는 공통 딜레마 문장을 반환합니다. " +
+                    "다음 갱신일까지 동일한 문장이 유지됩니다."
     )
     @GetMapping("/monthly")
     public MonthlySentenceResponseDto getMonthlySentence() {

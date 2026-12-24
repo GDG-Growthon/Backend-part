@@ -5,6 +5,8 @@ import com.gdg.textalk.domain.sentence.domain.Sentence;
 import com.gdg.textalk.domain.sentence.dto.MonthlySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.repository.MonthlySentenceRepository;
 import com.gdg.textalk.domain.sentence.repository.SentenceRepository;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -31,16 +33,7 @@ public class MonthlySentenceService {
     @Transactional
     public MonthlySentenceResponseDto getMonthlySentence() {
 
-        LocalDate today = LocalDate.now(KOREA_ZONE);
-
-        if (today.getDayOfMonth() < TEST_DAY) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "월간 테스트 문장은 매월 27일에 공개됩니다."
-            );
-        }
-
-        String testMonth = YearMonth.from(today).toString();
+        String testMonth = getCurrentTestMonth();
 
         Optional<MonthlySentence> existing =
                 monthlySentenceRepository.findByTestMonth(testMonth);
@@ -66,9 +59,7 @@ public class MonthlySentenceService {
         }
 
         if (candidates.isEmpty()) {
-            throw new IllegalStateException(
-                    "등록된 월간 테스트 문장이 없습니다."
-            );
+            throw new BusinessException(ErrorCode.SENTENCE_NOT_FOUND);
         }
 
         Random random = new Random();
@@ -83,16 +74,23 @@ public class MonthlySentenceService {
         );
     }
 
-    @Transactional(readOnly = true)
-    public Optional<MonthlySentenceResponseDto> findMonthlySentence() {
+    private String getCurrentTestMonth() {
 
         LocalDate today = LocalDate.now(KOREA_ZONE);
 
+        YearMonth testMonth = YearMonth.from(today);
+
         if (today.getDayOfMonth() < TEST_DAY) {
-            return Optional.empty();
+            testMonth = testMonth.minusMonths(1);
         }
 
-        String testMonth = YearMonth.from(today).toString();
+        return testMonth.toString();
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<MonthlySentenceResponseDto> findMonthlySentence() {
+
+        String testMonth = getCurrentTestMonth();
 
         return monthlySentenceRepository.findByTestMonth(testMonth)
                 .map(MonthlySentenceResponseDto::from);
