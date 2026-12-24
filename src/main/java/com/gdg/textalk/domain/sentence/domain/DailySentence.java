@@ -1,5 +1,6 @@
 package com.gdg.textalk.domain.sentence.domain;
 
+import com.gdg.textalk.domain.user.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -13,7 +14,12 @@ import java.time.LocalDate;
 @Table(
         uniqueConstraints = {
                 @UniqueConstraint(
-                        columnNames = {"sentence_id", "cycle"}
+                        name = "uk_daily_user_date",
+                        columnNames = {"user_id", "date"}
+                ),
+                @UniqueConstraint(
+                        name = "uk_daily_user_sentence_cycle",
+                        columnNames = {"user_id", "sentence_id", "cycle"}
                 )
         }
 )
@@ -23,18 +29,28 @@ public class DailySentence {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true)
+    @Column(nullable = false)
     private LocalDate date;
 
-    @JoinColumn(name = "sentence_id", nullable = false)
     @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sentence_id", nullable = false)
     private Sentence sentence;
 
     @Column(nullable = false)
     private Long cycle;
 
-    public DailySentence(LocalDate date, Sentence sentence, Long cycle) {
+    public DailySentence(
+            LocalDate date,
+            User user,
+            Sentence sentence,
+            Long cycle
+    ) {
         this.date = date;
+        this.user = user;
         this.sentence = sentence;
         this.cycle = cycle;
     }

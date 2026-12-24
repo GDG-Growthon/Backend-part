@@ -2,8 +2,8 @@ package com.gdg.textalk.domain.sentence.service;
 
 import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
@@ -14,28 +14,33 @@ public class DailySentenceConcurrency {
 
     private final DailySentenceService dailySentenceService;
 
-    public DailySentenceResponseDto getTodaySentence() {
+    private static final int MAX_ATTEMPTS = 3;
 
-        for (int attempt = 0; attempt < 3; attempt++) {
+    public DailySentenceResponseDto getTodaySentence(Long userId) {
+
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+
             try {
-                return dailySentenceService.getTodaySentence();
+                return dailySentenceService.getTodaySentence(userId);
 
             } catch (DataIntegrityViolationException |
                      CannotAcquireLockException e) {
 
                 Optional<DailySentenceResponseDto> existing =
-                        dailySentenceService.findTodaySentence();
+                        dailySentenceService.findTodaySentence(userId);
 
                 if (existing.isPresent()) {
                     return existing.get();
                 }
 
-                if (attempt == 2) {
+                if (attempt == MAX_ATTEMPTS) {
                     throw e;
                 }
             }
         }
 
-        throw new IllegalStateException("문장 선정에 실패했습니다.");
+        throw new IllegalStateException(
+                "오늘의 문장 선정에 실패했습니다."
+        );
     }
 }

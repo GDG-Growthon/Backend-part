@@ -38,7 +38,12 @@ public class ExperimentRunner implements CommandLineRunner {
         boolean again = true;
 
         while (again) {
-            String todaySentence = dailySentenceConcurrency.getTodaySentence().content();
+            Long userId = Long.parseLong(
+                    ask("사용자 ID를 입력하세요.")
+            );
+
+            String todaySentence =
+                    dailySentenceConcurrency.getTodaySentence(userId).content();
 
             System.out.println("\n──────────────────────────────────────────");
             System.out.println("📜 오늘의 문장: " + todaySentence);

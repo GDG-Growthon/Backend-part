@@ -17,10 +17,12 @@ public interface SentenceRepository
             AND s.id NOT IN (
                 SELECT d.sentence.id
                 FROM DailySentence d
-                WHERE d.cycle = :cycle
+                WHERE d.user.id = :userId
+                AND d.cycle = :cycle
             )
             """)
     List<Sentence> findUnselectedSentences(
+            @Param("userId") Long userId,
             @Param("cycle") Long cycle
     );
 

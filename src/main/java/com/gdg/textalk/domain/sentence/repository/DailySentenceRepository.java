@@ -3,6 +3,7 @@ package com.gdg.textalk.domain.sentence.repository;
 import com.gdg.textalk.domain.sentence.domain.DailySentence;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -10,10 +11,15 @@ import java.util.Optional;
 public interface DailySentenceRepository
         extends JpaRepository<DailySentence, Long> {
 
-    Optional<DailySentence> findByDate(LocalDate date);
+    Optional<DailySentence> findByUserIdAndDate(
+            Long userId,
+            LocalDate date
+    );
 
-    long countByCycle(Long cycle);
-
-    @Query("SELECT MAX(d.cycle) FROM DailySentence d") // JPQL로 처리
-    Long findMaxCycle();
+    @Query("""
+            SELECT MAX(d.cycle)
+            FROM DailySentence d
+            WHERE d.user.id = :userId
+            """)
+    Long findMaxCycleByUserId(@Param("userId") Long userId);
 }

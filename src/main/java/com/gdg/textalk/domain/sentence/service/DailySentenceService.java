@@ -5,9 +5,13 @@ import com.gdg.textalk.domain.sentence.domain.Sentence;
 import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.repository.DailySentenceRepository;
 import com.gdg.textalk.domain.sentence.repository.SentenceRepository;
-import org.springframework.transaction.annotation.Transactional;
+import com.gdg.textalk.domain.user.domain.User;
+import com.gdg.textalk.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -21,54 +25,78 @@ public class DailySentenceService {
 
     private final SentenceRepository sentenceRepository;
     private final DailySentenceRepository dailySentenceRepository;
+    private final UserRepository userRepository;
+
+    private static final ZoneId KOREA_ZONE = ZoneId.of("Asia/Seoul");
 
     @Transactional
-    public DailySentenceResponseDto getTodaySentence() {
+    public DailySentenceResponseDto getTodaySentence(Long userId) {
 
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "사용자를 찾을 수 없습니다."
+                ));
 
         Optional<DailySentence> existing =
-                dailySentenceRepository.findByDate(today);
+                dailySentenceRepository.findByUserIdAndDate(
+                        userId, today
+                );
 
         if (existing.isPresent()) {
             return DailySentenceResponseDto.from(existing.get());
         }
 
-        Long cycle = dailySentenceRepository.findMaxCycle();
+        Long cycle =
+                dailySentenceRepository.findMaxCycleByUserId(userId);
 
-        if (cycle == null) { // service 에서 사이클 초기화
+        if (cycle == null) {
             cycle = 1L;
         }
 
         List<Sentence> candidates =
-                sentenceRepository.findUnselectedSentences(cycle);
+                sentenceRepository.findUnselectedSentences(
+                        userId, cycle
+                );
 
         if (candidates.isEmpty()) {
             cycle++;
+
             candidates =
-                    sentenceRepository.findUnselectedSentences(cycle);
+                    sentenceRepository.findUnselectedSentences(
+                            userId, cycle
+                    );
         }
 
         if (candidates.isEmpty()) {
-            throw new IllegalStateException("등록된 문장이 없습니다.");
+            throw new IllegalStateException(
+                    "등록된 데일리 문장이 없습니다."
+            );
         }
 
         Random random = new Random();
         int randomIndex = random.nextInt(candidates.size());
-
         Sentence selected = candidates.get(randomIndex);
 
         DailySentence dailySentence =
-                new DailySentence(today, selected, cycle);
+                new DailySentence(today, user, selected, cycle);
 
-        return DailySentenceResponseDto.from(dailySentenceRepository.save(dailySentence));
+        return DailySentenceResponseDto.from(
+                dailySentenceRepository.save(dailySentence)
+        );
     }
 
     @Transactional(readOnly = true)
-    public Optional<DailySentenceResponseDto> findTodaySentence() {
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
+    public Optional<DailySentenceResponseDto> findTodaySentence(
+            Long userId
+    ) {
 
-        return dailySentenceRepository.findByDate(today)
+        LocalDate today = LocalDate.now(KOREA_ZONE);
+
+        return dailySentenceRepository
+                .findByUserIdAndDate(userId, today)
                 .map(DailySentenceResponseDto::from);
     }
 }

@@ -23,16 +23,32 @@ public class LearningService {
     private final DailySentenceRepository dailySentenceRepository;
 
     @Transactional
-    public SessionResponseDto startSession(Long userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+    public SessionResponseDto startSession(
+            Long userId,
+            Long dailySentenceId
+    ) {
 
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Seoul"));
-        DailySentence todaySentence = dailySentenceRepository.findByDate(today)
-                .orElseThrow(() -> new IllegalStateException("오늘의 문장이 아직 없습니다."));
+        DailySentence todaySentence =
+                dailySentenceRepository.findById(dailySentenceId)
+                        .orElseThrow(() ->
+                                new IllegalStateException(
+                                        "배정된 문장을 찾을 수 없습니다."
+                                ));
 
-        LearningSession session = new LearningSession(user, todaySentence);
-        return SessionResponseDto.from(sessionRepository.save(session));
+        User user = todaySentence.getUser();
+
+        if (!user.getId().equals(userId)) {
+            throw new IllegalStateException(
+                    "해당 사용자에게 배정된 문장이 아닙니다."
+            );
+        }
+
+        LearningSession session =
+                new LearningSession(user, todaySentence);
+
+        return SessionResponseDto.from(
+                sessionRepository.save(session)
+        );
     }
 
     @Transactional(readOnly = true)
