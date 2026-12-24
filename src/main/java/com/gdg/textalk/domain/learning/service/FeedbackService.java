@@ -7,7 +7,6 @@ import com.gdg.textalk.domain.ai.client.GeminiClient;
 import com.gdg.textalk.domain.ai.prompt.PromptLoader;
 import com.gdg.textalk.domain.learning.domain.*;
 import com.gdg.textalk.domain.learning.dto.FeedbackResponse;
-import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
 import com.gdg.textalk.domain.learning.repository.StepFeedbackRepository;
 import com.gdg.textalk.global.exception.BusinessException;
 import com.gdg.textalk.global.exception.ErrorCode;
@@ -27,7 +26,7 @@ public class FeedbackService {
 
     private final GeminiClient geminiClient;
     private final PromptLoader promptLoader;
-    private final LearningSessionRepository sessionRepository;
+    private final LearningSessionAccessService sessionAccessService;
     private final StepFeedbackRepository stepFeedbackRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -35,7 +34,8 @@ public class FeedbackService {
     @Transactional
     public FeedbackResponse createFeedback(Long sessionId) {
 
-        LearningSession session = findSession(sessionId);
+        LearningSession session =
+                sessionAccessService.getOwnedSession(sessionId);
 
         String systemPrompt =
                 promptLoader.load("step6-feedback.txt");
@@ -254,16 +254,6 @@ public class FeedbackService {
         return "NEEDS_WORK".equals(status)
                 ? FeedbackBadge.NEEDS_WORK
                 : FeedbackBadge.GOOD;
-    }
-
-    private LearningSession findSession(Long sessionId) {
-
-        return sessionRepository.findById(sessionId)
-                .orElseThrow(() ->
-                        new BusinessException(
-                                ErrorCode.SESSION_NOT_FOUND
-                        )
-                );
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

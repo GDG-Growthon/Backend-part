@@ -6,7 +6,6 @@ import com.gdg.textalk.domain.ai.client.GeminiClient;
 import com.gdg.textalk.domain.ai.prompt.PromptLoader;
 import com.gdg.textalk.domain.learning.domain.LearningSession;
 import com.gdg.textalk.domain.learning.dto.AiQuestionResponse;
-import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
 import com.gdg.textalk.global.exception.BusinessException;
 import com.gdg.textalk.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -22,19 +21,15 @@ public class AiQuestionService {
 
     private final GeminiClient geminiClient;
     private final PromptLoader promptLoader;
-    private final LearningSessionRepository sessionRepository;
+    private final LearningSessionAccessService sessionAccessService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Transactional(readOnly = true)
     public AiQuestionResponse generateQuestion(Long sessionId) {
 
-        LearningSession session = sessionRepository.findById(sessionId)
-                .orElseThrow(() ->
-                        new BusinessException(
-                                ErrorCode.SESSION_NOT_FOUND
-                        )
-                );
+        LearningSession session =
+                sessionAccessService.getOwnedSession(sessionId);
 
         String systemPrompt =
                 promptLoader.load("step3-question.txt");
