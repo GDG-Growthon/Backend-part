@@ -17,6 +17,10 @@ public class Sentence {
     @Column(nullable = false, unique = true)
     private String content;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private SentenceType sentenceType = SentenceType.DAILY;
+
     public Sentence(String content) {
             this.content = content;
     }

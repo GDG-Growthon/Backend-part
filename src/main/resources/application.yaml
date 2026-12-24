@@ -2,8 +2,14 @@ server:
   port: ${PORT:8080}
 
 spring:
+  sql:
+    init:
+      mode: always
+      encoding: UTF-8
+
   application:
     name: Textalk
+
   servlet:
     encoding:
       charset: UTF-8
@@ -17,10 +23,7 @@ spring:
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
 
-  sql:
-    init:
-      mode: always
-      encoding: UTF-8
+
 
   jpa:
     defer-datasource-initialization: true
