@@ -7,6 +7,8 @@ import com.gdg.textalk.domain.sentence.repository.DailySentenceRepository;
 import com.gdg.textalk.domain.sentence.repository.SentenceRepository;
 import com.gdg.textalk.domain.user.domain.User;
 import com.gdg.textalk.domain.user.repository.UserRepository;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -35,10 +37,8 @@ public class DailySentenceService {
         LocalDate today = LocalDate.now(KOREA_ZONE);
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "사용자를 찾을 수 없습니다."
-                ));
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.USER_NOT_FOUND));
 
         Optional<DailySentence> existing =
                 dailySentenceRepository.findByUserIdAndDate(
@@ -71,9 +71,7 @@ public class DailySentenceService {
         }
 
         if (candidates.isEmpty()) {
-            throw new IllegalStateException(
-                    "등록된 데일리 문장이 없습니다."
-            );
+            throw new BusinessException(ErrorCode.SENTENCE_NOT_FOUND);
         }
 
         Random random = new Random();

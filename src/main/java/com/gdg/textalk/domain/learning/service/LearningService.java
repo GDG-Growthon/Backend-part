@@ -7,12 +7,11 @@ import com.gdg.textalk.domain.sentence.domain.DailySentence;
 import com.gdg.textalk.domain.sentence.repository.DailySentenceRepository;
 import com.gdg.textalk.domain.user.domain.User;
 import com.gdg.textalk.domain.user.repository.UserRepository;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDate;
-import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -31,16 +30,12 @@ public class LearningService {
         DailySentence todaySentence =
                 dailySentenceRepository.findById(dailySentenceId)
                         .orElseThrow(() ->
-                                new IllegalStateException(
-                                        "배정된 문장을 찾을 수 없습니다."
-                                ));
+                                new BusinessException(ErrorCode.SENTENCE_NOT_FOUND));
 
         User user = todaySentence.getUser();
 
         if (!user.getId().equals(userId)) {
-            throw new IllegalStateException(
-                    "해당 사용자에게 배정된 문장이 아닙니다."
-            );
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
         LearningSession session =
@@ -91,6 +86,7 @@ public class LearningService {
 
     private LearningSession findSession(Long sessionId) {
         return sessionRepository.findById(sessionId)
-                .orElseThrow(() -> new IllegalArgumentException("세션을 찾을 수 없습니다."));
+                .orElseThrow(() ->
+                        new BusinessException(ErrorCode.SESSION_NOT_FOUND));
     }
 }
