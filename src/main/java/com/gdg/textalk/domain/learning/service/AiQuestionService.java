@@ -39,9 +39,7 @@ public class AiQuestionService {
                 1단계 요약: %s
                 2단계 자문자답: %s / %s
                 """.formatted(
-                session.getDailySentence()
-                        .getSentence()
-                        .getContent(),
+                session.getSentence().getContent(),
 
                 session.getStep1Explanation(),
                 session.getStep2MyQuestion(),

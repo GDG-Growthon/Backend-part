@@ -1,11 +1,15 @@
 package com.gdg.textalk.domain.learning.service;
 
 import com.gdg.textalk.domain.learning.domain.LearningSession;
+import com.gdg.textalk.domain.learning.domain.LearningType;
 import com.gdg.textalk.domain.learning.dto.*;
 import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
 import com.gdg.textalk.domain.sentence.domain.DailySentence;
+import com.gdg.textalk.domain.sentence.domain.MonthlySentence;
 import com.gdg.textalk.domain.sentence.repository.DailySentenceRepository;
+import com.gdg.textalk.domain.sentence.repository.MonthlySentenceRepository;
 import com.gdg.textalk.domain.user.domain.User;
+import com.gdg.textalk.domain.user.repository.UserRepository;
 import com.gdg.textalk.global.exception.BusinessException;
 import com.gdg.textalk.global.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +27,8 @@ public class LearningService {
     private final LearningSessionRepository sessionRepository;
     private final DailySentenceRepository dailySentenceRepository;
     private final LearningSessionAccessService sessionAccessService;
+    private final MonthlySentenceRepository monthlySentenceRepository;
+    private final UserRepository userRepository;
 
     private static final List<String> PRESENTATION_SITUATIONS = List.of(
             "친구들 앞에서 오늘의 주제에 대한 자신의 생각을 발표하는 상황입니다.",
@@ -74,6 +80,38 @@ public class LearningService {
                 new LearningSession(
                         user,
                         todaySentence
+                );
+
+        return SessionResponseDto.from(
+                sessionRepository.save(session)
+        );
+    }
+
+    @Transactional
+    public SessionResponseDto startMonthlySession(
+            Long monthlySentenceId
+    ) {
+        Long userId = sessionAccessService.getCurrentUserId();
+
+        User user = userRepository.findById(userId)
+                .orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.USER_NOT_FOUND
+                        )
+                );
+
+        MonthlySentence monthlySentence =
+                monthlySentenceRepository.findById(monthlySentenceId)
+                        .orElseThrow(() ->
+                                new BusinessException(
+                                        ErrorCode.SENTENCE_NOT_FOUND
+                                )
+                        );
+
+        LearningSession session =
+                LearningSession.createMonthly(
+                        user,
+                        monthlySentence
                 );
 
         return SessionResponseDto.from(
@@ -145,6 +183,25 @@ public class LearningService {
         LearningSession session =
                 sessionAccessService.getOwnedSession(sessionId);
 
+        if (session.getLearningType() == LearningType.MONTHLY) {
+
+            if (req.content() == null || req.content().isBlank()) {
+                throw new BusinessException(
+                        ErrorCode.INVALID_INPUT
+                );
+            }
+
+            session.saveMonthlyStep4(req.content());
+
+            return;
+        }
+
+        if (req.content() != null) {
+            throw new BusinessException(
+                    ErrorCode.INVALID_INPUT
+            );
+        }
+
         session.saveStep4(
                 req.claim(),
                 req.reason(),
@@ -158,9 +215,7 @@ public class LearningService {
         LearningSession session =
                 sessionAccessService.getOwnedSession(sessionId);
 
-        Long sentenceId = session.getDailySentence()
-                .getSentence()
-                .getId();
+        Long sentenceId = session.getSentence().getId();
 
         int index = Math.floorMod(
                 sentenceId,

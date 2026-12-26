@@ -1,10 +1,14 @@
 package com.gdg.textalk.domain.learning.controller;
 
+import com.gdg.textalk.domain.learning.domain.LearningType;
 import com.gdg.textalk.domain.learning.dto.*;
 import com.gdg.textalk.domain.learning.service.AiQuestionService;
 import com.gdg.textalk.domain.learning.service.LearningService;
 import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.service.DailySentenceConcurrency;
+import com.gdg.textalk.domain.sentence.service.MonthlySentenceConcurrency;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,22 +24,49 @@ public class LearningController {
     private final LearningService learningService;
     private final DailySentenceConcurrency dailySentenceConcurrency;
     private final AiQuestionService aiQuestionService;
+    private final MonthlySentenceConcurrency monthlySentenceConcurrency;
 
     @Operation(
             summary = "학습 세션 생성",
-            description = "사용자별 오늘의 문장을 기준으로 학습 세션을 생성합니다."
+            description = "학습 종류에 따라 세션을 생성합니다. 기본값은 DAILY입니다."
     )
     @PostMapping("/sessions")
     public SessionResponseDto start(
-            @AuthenticationPrincipal Long userId
+            @AuthenticationPrincipal Long userId,
+            @RequestBody(required = false) StartSessionRequest request
     ) {
-        DailySentenceResponseDto dailySentence =
-                dailySentenceConcurrency.getTodaySentence(userId);
+        LearningType learningType =
+                request == null || request.learningType() == null
+                        ? LearningType.DAILY
+                        : request.learningType();
 
-        return learningService.startSession(
-                userId,
-                dailySentence.id()
-        );
+        return switch (learningType) {
+
+            case DAILY -> {
+                DailySentenceResponseDto dailySentence =
+                        dailySentenceConcurrency.getTodaySentence(userId);
+
+                yield learningService.startSession(
+                        userId,
+                        dailySentence.id()
+                );
+            }
+
+            case MONTHLY -> {
+                Long monthlySentenceId =
+                        monthlySentenceConcurrency
+                                .getMonthlySentence()
+                                .id();
+
+                yield learningService.startMonthlySession(
+                        monthlySentenceId
+                );
+            }
+
+            case WEEKLY -> throw new BusinessException(
+                    ErrorCode.INVALID_INPUT
+            );
+        };
     }
 
     @Operation(

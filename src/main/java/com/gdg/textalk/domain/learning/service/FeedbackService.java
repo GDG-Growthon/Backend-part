@@ -129,17 +129,30 @@ public class FeedbackService {
                 ? session.getStep5Writing()
                 : session.getStep5SpeechText();
 
+        String step4;
+
+        if (session.getLearningType() == LearningType.MONTHLY) {
+
+            step4 = "통합 답변: " + session.getStep4Content();
+
+        } else {
+
+            step4 = "주장/이유/사례: %s / %s / %s".formatted(
+                    session.getStep4Claim(),
+                    session.getStep4Reason(),
+                    session.getStep4Example()
+            );
+        }
+
         return """
-                오늘의 문장: %s
-                Step1 설명: %s
-                Step2 질문/답변: %s / %s
-                Step3 답변: %s
-                Step4 주장/이유/사례: %s / %s / %s
-                Step5 표현: %s
-                """.formatted(
-                session.getDailySentence()
-                        .getSentence()
-                        .getContent(),
+            오늘의 문장: %s
+            Step1 설명: %s
+            Step2 질문/답변: %s / %s
+            Step3 답변: %s
+            Step4 %s
+            Step5 표현: %s
+            """.formatted(
+                session.getSentence().getContent(),
 
                 session.getStep1Explanation(),
 
@@ -148,9 +161,7 @@ public class FeedbackService {
 
                 session.getStep3UserAnswer(),
 
-                session.getStep4Claim(),
-                session.getStep4Reason(),
-                session.getStep4Example(),
+                step4,
 
                 step5
         );

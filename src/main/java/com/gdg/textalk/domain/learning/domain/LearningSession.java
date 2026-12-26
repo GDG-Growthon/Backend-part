@@ -1,6 +1,8 @@
 package com.gdg.textalk.domain.learning.domain;
 
 import com.gdg.textalk.domain.sentence.domain.DailySentence;
+import com.gdg.textalk.domain.sentence.domain.MonthlySentence;
+import com.gdg.textalk.domain.sentence.domain.Sentence;
 import com.gdg.textalk.domain.user.domain.User;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -22,9 +24,20 @@ public class LearningSession {
     @ManyToOne(fetch = FetchType.LAZY)
     private User user;
 
-    @JoinColumn(name = "daily_sentence_id", nullable = false)
+    @JoinColumn(name = "daily_sentence_id")
     @ManyToOne(fetch = FetchType.LAZY)
     private DailySentence dailySentence;
+
+    @JoinColumn(name = "monthly_sentence_id")
+    @ManyToOne(fetch = FetchType.LAZY)
+    private MonthlySentence monthlySentence;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "learning_type", nullable = false)
+    private LearningType learningType = LearningType.DAILY;
+
+    @Column(name = "original_session_id")
+    private Long originalSessionId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -62,6 +75,8 @@ public class LearningSession {
     private String step4Reason;
     @Column(columnDefinition = "TEXT")
     private String step4Example;
+    @Column(name = "step4_content", columnDefinition = "TEXT")
+    private String step4Content;
 
     @Enumerated(EnumType.STRING)
     @Column
@@ -79,6 +94,43 @@ public class LearningSession {
     public LearningSession(User user, DailySentence dailySentence) {
         this.user = user;
         this.dailySentence = dailySentence;
+    }
+
+    public static LearningSession createWeekly(
+            LearningSession sourceSession,
+            Long originalSessionId
+    ) {
+        LearningSession session = new LearningSession(
+                sourceSession.getUser(),
+                sourceSession.getDailySentence()
+        );
+
+        session.learningType = LearningType.WEEKLY;
+        session.originalSessionId = originalSessionId;
+
+        return session;
+    }
+
+    public static LearningSession createMonthly(
+            User user,
+            MonthlySentence monthlySentence
+    ) {
+        LearningSession session = new LearningSession();
+
+        session.user = user;
+        session.learningType = LearningType.MONTHLY;
+        session.monthlySentence = monthlySentence;
+
+        return session;
+    }
+
+    public Sentence getSentence() {
+
+        if (learningType == LearningType.MONTHLY) {
+            return monthlySentence.getSentence();
+        }
+
+        return dailySentence.getSentence();
     }
 
     public void saveStep1(String explanation) {
@@ -105,6 +157,11 @@ public class LearningSession {
         this.step4Claim = claim;
         this.step4Reason = reason;
         this.step4Example = example;
+        touch(4);
+    }
+
+    public void saveMonthlyStep4(String content) {
+        this.step4Content = content;
         touch(4);
     }
 
