@@ -24,6 +24,14 @@ public class UserService {
     }
 
     @Transactional
+    public UserResponse acceptTerms(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
+        user.acceptTerms();
+        return UserResponse.from(user);
+    }
+
+    @Transactional
     public UserResponse updateNickname(Long userId, String nickname) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));

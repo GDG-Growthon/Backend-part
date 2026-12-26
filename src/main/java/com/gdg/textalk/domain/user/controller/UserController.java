@@ -32,4 +32,10 @@ public class UserController {
                                        @RequestBody UpdateNicknameRequest req) {
         return userService.updateNickname(userId, req.nickname());
     }
+
+    @Operation(summary = "필수 약관 동의 완료")
+    @PatchMapping("/me/terms")
+    public UserResponse acceptTerms(@AuthenticationPrincipal Long userId) {
+        return userService.acceptTerms(userId);
+    }
 }

@@ -22,6 +22,18 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
     @Value("${app.oauth2.redirect-uri}")
     private String redirectUri;
 
+    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response,
+            org.springframework.security.core.AuthenticationException exception) throws IOException {
+        boolean denied = exception instanceof org.springframework.security.oauth2.core.OAuth2AuthenticationException oauth
+                && "access_denied".equals(oauth.getError().getErrorCode());
+        String target = UriComponentsBuilder
+                .fromUriString(FrontendAuthorizationRequests.callback(request, redirectUri))
+                .replaceQuery(null).fragment(null)
+                .queryParam("error", denied ? "access_denied" : "oauth_failed")
+                .build().toUriString();
+        getRedirectStrategy().sendRedirect(request, response, target);
+    }
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,
@@ -31,7 +43,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
         String token = jwtTokenProvider.createToken(userId);
 
-        String targetUrl = UriComponentsBuilder.fromUriString(redirectUri)
+        String targetUrl = UriComponentsBuilder.fromUriString(FrontendAuthorizationRequests.callback(request, redirectUri))
                 .queryParam("token", token)
                 .encode(StandardCharsets.UTF_8)
                 .build()

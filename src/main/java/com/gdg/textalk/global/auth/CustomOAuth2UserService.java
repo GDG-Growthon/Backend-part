@@ -28,7 +28,11 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         String picture = (String) attributes.get("picture");
 
         User user = userRepository.findByEmail(email)
-                .orElseGet(() -> userRepository.save(new User(email, name, picture)));
+                .orElseGet(() -> {
+                    User created = new User(email, name, picture);
+                    created.requireTerms();
+                    return userRepository.save(created);
+                });
 
         return new DefaultOAuth2User(
                 List.of(() -> "ROLE_USER"),

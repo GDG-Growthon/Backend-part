@@ -7,7 +7,8 @@ public record UserResponse(
         String email,
         String nickname,
         String picture,
-        int streakDays
+        int streakDays,
+        @com.fasterxml.jackson.annotation.JsonProperty("isNewUser") boolean isNewUser
 ) {
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -15,6 +16,7 @@ public record UserResponse(
                 user.getEmail(),
                 user.getNickname(),
                 user.getPicture(),
-                user.getStreakDays());
+                user.getStreakDays(),
+                user.requiresTerms());
     }
 }

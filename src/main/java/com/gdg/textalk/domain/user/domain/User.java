@@ -12,6 +12,15 @@ import java.time.LocalDate;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Table(name = "users")
 public class User {
+    @jakarta.persistence.Column(name = "terms_pending", nullable = false)
+    private boolean termsPending;
+
+    public boolean requiresTerms() { return termsPending; }
+
+    public void requireTerms() { termsPending = true; }
+
+    public void acceptTerms() { termsPending = false; }
+
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

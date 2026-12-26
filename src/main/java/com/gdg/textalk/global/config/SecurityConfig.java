@@ -1,6 +1,7 @@
 package com.gdg.textalk.global.config;
 
 import com.gdg.textalk.global.auth.CustomOAuth2UserService;
+import com.gdg.textalk.global.auth.FrontendAuthorizationRequests;
 import com.gdg.textalk.global.auth.JwtAuthenticationFilter;
 import com.gdg.textalk.global.auth.JwtTokenProvider;
 import com.gdg.textalk.global.auth.OAuth2SuccessHandler;
@@ -99,7 +100,10 @@ public class SecurityConfig {
                                         customOAuth2UserService
                                 )
                         )
+                        .authorizationEndpoint(endpoint -> endpoint
+                                .authorizationRequestRepository(new FrontendAuthorizationRequests()))
                         .successHandler(oAuth2SuccessHandler)
+                        .failureHandler(oAuth2SuccessHandler::onAuthenticationFailure)
                 )
 
                 .addFilterBefore(
