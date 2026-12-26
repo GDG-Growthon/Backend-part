@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -78,7 +79,10 @@ public class FeedbackService {
                     FeedbackStatus.SKIPPED
             );
 
-            return FeedbackResponse.skipped();
+            return addPreviousResults(
+                    session,
+                    FeedbackResponse.skipped()
+            );
 
         } catch (JsonProcessingException e) {
 
@@ -92,7 +96,10 @@ public class FeedbackService {
                     FeedbackStatus.SKIPPED
             );
 
-            return FeedbackResponse.skipped();
+            return addPreviousResults(
+                    session,
+                    FeedbackResponse.skipped()
+            );
         }
 
         List<StepFeedback> saved = new ArrayList<>();
@@ -117,9 +124,60 @@ public class FeedbackService {
                 FeedbackStatus.DONE
         );
 
-        return FeedbackResponse.done(
-                parsed.totalScore(),
-                saved
+        return addPreviousResults(
+                session,
+                FeedbackResponse.done(
+                        parsed.totalScore(),
+                        saved
+                )
+        );
+    }
+
+    private FeedbackResponse addPreviousResults(
+            LearningSession session,
+            FeedbackResponse response
+    ) {
+
+        if (session.getLearningType() != LearningType.WEEKLY) {
+            return response;
+        }
+
+        Long originalSessionId =
+                session.getOriginalSessionId();
+
+        if (originalSessionId == null) {
+            return response;
+        }
+
+        LearningSession originalSession =
+                sessionAccessService.getOwnedSession(
+                        originalSessionId
+                );
+
+        if (originalSession.getFeedbackStatus()
+                != FeedbackStatus.DONE) {
+            return response;
+        }
+
+        List<StepFeedback> previousFeedbacks =
+                stepFeedbackRepository
+                        .findBySessionIdOrderByStepNo(
+                                originalSessionId
+                        );
+
+        Map<String, String> previousResults =
+                new LinkedHashMap<>();
+
+        for (StepFeedback feedback : previousFeedbacks) {
+
+            previousResults.putIfAbsent(
+                    "step" + feedback.getStepNo(),
+                    feedback.getStatus().name()
+            );
+        }
+
+        return response.withPreviousResults(
+                previousResults
         );
     }
 
@@ -145,24 +203,19 @@ public class FeedbackService {
         }
 
         return """
-            오늘의 문장: %s
-            Step1 설명: %s
-            Step2 질문/답변: %s / %s
-            Step3 답변: %s
-            Step4 %s
-            Step5 표현: %s
-            """.formatted(
+                오늘의 문장: %s
+                Step1 설명: %s
+                Step2 질문/답변: %s / %s
+                Step3 답변: %s
+                Step4 %s
+                Step5 표현: %s
+                """.formatted(
                 session.getSentence().getContent(),
-
                 session.getStep1Explanation(),
-
                 session.getStep2MyQuestion(),
                 session.getStep2Answer1(),
-
                 session.getStep3UserAnswer(),
-
                 step4,
-
                 step5
         );
     }

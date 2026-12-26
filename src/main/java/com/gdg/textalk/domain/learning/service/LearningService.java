@@ -16,8 +16,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 
 @Service
@@ -116,6 +118,60 @@ public class LearningService {
 
         return SessionResponseDto.from(
                 sessionRepository.save(session)
+        );
+    }
+
+    @Transactional
+    public SessionResponseDto startWeeklySession() {
+
+        Long userId = sessionAccessService.getCurrentUserId();
+
+        LocalDate today =
+                LocalDate.now(ZoneId.of("Asia/Seoul"));
+
+        LocalDate startOfWeek = today.with(
+                TemporalAdjusters.previousOrSame(
+                        DayOfWeek.MONDAY
+                )
+        );
+
+        Long targetSessionId =
+                sessionRepository.findWeeklyTargetSessionId(
+                        userId,
+                        startOfWeek,
+                        today
+                ).orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.WEEKLY_TARGET_NOT_FOUND
+                        )
+                );
+
+        LearningSession targetSession =
+                sessionAccessService.getOwnedSession(
+                        targetSessionId
+                );
+
+        Long sentenceId =
+                targetSession.getSentence().getId();
+
+        Long originalSessionId =
+                sessionRepository.findOriginalSessionId(
+                        userId,
+                        sentenceId
+                ).orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.WEEKLY_TARGET_NOT_FOUND
+                        )
+                );
+
+        LearningSession weeklySession =
+                LearningSession.createWeekly(
+                        targetSession,
+                        originalSessionId
+                );
+
+        return SessionResponseDto.from(
+                sessionRepository.save(weeklySession)
         );
     }
 

@@ -24,6 +24,7 @@ public enum ErrorCode {
 
     // 학습
     SESSION_NOT_FOUND(HttpStatus.NOT_FOUND, "학습 세션을 찾을 수 없습니다."),
+    WEEKLY_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "이번 주에 피드백이 완료된 학습 기록이 없습니다."),
     INVALID_LEARNING_STEP(HttpStatus.BAD_REQUEST, "학습 단계가 올바르지 않습니다."),
     SESSION_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 완료된 학습 세션입니다."),
 

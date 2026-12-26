@@ -63,9 +63,7 @@ public class LearningController {
                 );
             }
 
-            case WEEKLY -> throw new BusinessException(
-                    ErrorCode.INVALID_INPUT
-            );
+            case WEEKLY -> learningService.startWeeklySession();
         };
     }
 
