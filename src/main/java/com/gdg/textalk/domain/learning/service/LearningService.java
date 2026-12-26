@@ -12,6 +12,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
+
 @Service
 @RequiredArgsConstructor
 public class LearningService {
@@ -151,6 +154,16 @@ public class LearningService {
         );
 
         session.complete();
+
+        // 학습 완료 시 한국 시간 기준 연속 학습일 갱신
+        User user = session.getUser();
+
+        LocalDate today =
+                LocalDate.now(ZoneId.of("Asia/Seoul"));
+
+        user.updateStreak(today);
+
+        user.updateStreak(today);
 
         return SessionResponseDto.from(session);
     }
