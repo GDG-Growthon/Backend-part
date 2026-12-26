@@ -17,6 +17,28 @@ public interface LearningSessionRepository
     );
 
     @Query(value = """
+            SELECT COUNT(*) > 0
+            FROM learning_session ls
+            JOIN daily_sentence ds
+                ON ls.daily_sentence_id = ds.id
+            WHERE ls.user_id = :userId
+                AND ds.user_id = :userId
+                AND ls.learning_type = 'DAILY'
+                AND ls.status = 'COMPLETED'
+                AND ds.date = :today
+            """, nativeQuery = true)
+    boolean existsCompletedToday(
+            @Param("userId") Long userId,
+            @Param("today") LocalDate today
+    );
+
+    long countByUserIdAndLearningTypeAndStatus(
+            Long userId,
+            com.gdg.textalk.domain.learning.domain.LearningType learningType,
+            com.gdg.textalk.domain.learning.domain.SessionStatus status
+    );
+
+    @Query(value = """
             SELECT ls.id
             FROM learning_session ls
             JOIN daily_sentence ds
