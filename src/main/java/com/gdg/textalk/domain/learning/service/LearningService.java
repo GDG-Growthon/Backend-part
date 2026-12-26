@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -22,6 +23,19 @@ public class LearningService {
     private final LearningSessionRepository sessionRepository;
     private final DailySentenceRepository dailySentenceRepository;
     private final LearningSessionAccessService sessionAccessService;
+
+    private static final List<String> PRESENTATION_SITUATIONS = List.of(
+            "친구들 앞에서 오늘의 주제에 대한 자신의 생각을 발표하는 상황입니다.",
+            "토론 수업에서 반대 의견을 가진 상대방을 설득하는 상황입니다.",
+            "면접관에게 오늘의 주제와 관련된 자신의 가치관을 설명하는 상황입니다.",
+            "라디오 방송에 출연해 청취자들에게 자신의 의견을 전달하는 상황입니다.",
+            "동아리 회의에서 자신의 의견을 제안하고 구성원들을 설득하는 상황입니다.",
+            "처음 만난 사람에게 오늘의 주제를 알기 쉽게 설명하는 상황입니다.",
+            "학교 발표 수업에서 구체적인 사례를 들어 자신의 주장을 설명하는 상황입니다.",
+            "친구와 대화하며 서로 다른 의견에 대해 자신의 생각을 전달하는 상황입니다.",
+            "강연자로서 청중에게 자신의 경험과 생각을 공유하는 상황입니다.",
+            "인터뷰에서 기자의 질문에 자신의 입장을 논리적으로 설명하는 상황입니다."
+    );
 
     @Transactional
     public SessionResponseDto startSession(
@@ -138,6 +152,24 @@ public class LearningService {
         );
     }
 
+    @Transactional(readOnly = true)
+    public String getPresentationSituation(Long sessionId) {
+
+        LearningSession session =
+                sessionAccessService.getOwnedSession(sessionId);
+
+        Long sentenceId = session.getDailySentence()
+                .getSentence()
+                .getId();
+
+        int index = Math.floorMod(
+                sentenceId,
+                PRESENTATION_SITUATIONS.size()
+        );
+
+        return PRESENTATION_SITUATIONS.get(index);
+    }
+
     @Transactional
     public SessionResponseDto submitStep5(
             Long sessionId,
@@ -160,8 +192,6 @@ public class LearningService {
 
         LocalDate today =
                 LocalDate.now(ZoneId.of("Asia/Seoul"));
-
-        user.updateStreak(today);
 
         user.updateStreak(today);
 

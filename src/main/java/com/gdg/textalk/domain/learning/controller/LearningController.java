@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/learning")
@@ -97,6 +99,20 @@ public class LearningController {
             @RequestBody Step4Request req
     ) {
         learningService.saveStep4(sessionId, req);
+    }
+
+    @Operation(
+            summary = "5단계 오늘의 발표 상황 조회",
+            description = "현재 학습 문장에 배정된 발표 상황을 반환합니다."
+    )
+    @GetMapping("/sessions/{sessionId}/presentation-situation")
+    public Map<String, String> getPresentationSituation(
+            @PathVariable Long sessionId
+    ) {
+        String situation =
+                learningService.getPresentationSituation(sessionId);
+
+        return Map.of("situation", situation);
     }
 
     @Operation(
