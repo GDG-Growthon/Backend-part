@@ -1,5 +1,5 @@
 
-git rm src/main/java/com/gdg/textalk/domain/user/dto/LoginRequest.javaHELP.md
+HELP.md
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar

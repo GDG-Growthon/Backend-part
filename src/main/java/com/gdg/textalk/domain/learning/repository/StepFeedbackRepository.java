@@ -21,6 +21,7 @@ public interface StepFeedbackRepository extends JpaRepository<StepFeedback, Long
                 ON sf.session_id = ls.id
             WHERE ls.user_id = :userId
                 AND ls.status = 'COMPLETED'
+                AND ls.learning_type = 'DAILY'
                 AND ls.created_at >= :start
                 AND ls.created_at < :end
             GROUP BY sf.step_no

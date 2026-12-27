@@ -1,6 +1,7 @@
 package com.gdg.textalk.domain.learning.service;
 
 import com.gdg.textalk.domain.learning.domain.LearningSession;
+import com.gdg.textalk.domain.learning.domain.LearningType;
 import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
 import com.gdg.textalk.global.util.TopWordAnalyzer;
 import lombok.RequiredArgsConstructor;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,27 +18,67 @@ import java.util.List;
 @RequiredArgsConstructor
 public class WordStatService {
 
+    private static final ZoneId KST =
+            ZoneId.of("Asia/Seoul");
+
     private final LearningSessionRepository sessionRepository;
 
     @Transactional(readOnly = true)
-    public String findMonthlyTopWord(Long userId, YearMonth month) {
-        LocalDateTime start = month.atDay(1).atStartOfDay();
-        LocalDateTime end = month.plusMonths(1).atDay(1).atStartOfDay();
+    public String findMonthlyTopWord(
+            Long userId,
+            YearMonth month
+    ) {
+
+        LocalDateTime start = month
+                .atDay(1)
+                .atStartOfDay(KST)
+                .withZoneSameInstant(ZoneId.systemDefault())
+                .toLocalDateTime();
+
+        LocalDateTime end = month
+                .plusMonths(1)
+                .atDay(1)
+                .atStartOfDay(KST)
+                .withZoneSameInstant(ZoneId.systemDefault())
+                .toLocalDateTime();
 
         List<LearningSession> sessions =
-                sessionRepository.findCompletedByUserAndDateRange(userId, start, end);
+                sessionRepository.findCompletedByUserAndDateRange(
+                        userId,
+                        start,
+                        end
+                );
+
+        return findTopWord(sessions);
+    }
+
+    public String findTopWord(
+            List<LearningSession> sessions
+    ) {
 
         List<String> texts = new ArrayList<>();
-        for (LearningSession s : sessions) {
-            texts.add(s.getStep1Explanation());
-            texts.add(s.getStep2Answer1());
-            texts.add(s.getStep2Answer2());
-            texts.add(s.getStep3UserAnswer());
-            texts.add(s.getStep4Claim());
-            texts.add(s.getStep4Reason());
-            texts.add(s.getStep4Example());
-            texts.add(s.getStep5Writing());
-            texts.add(s.getStep5SpeechText());
+
+        for (LearningSession session : sessions) {
+
+            texts.add(session.getStep1Explanation());
+            texts.add(session.getStep2MyQuestion());
+            texts.add(session.getStep2Answer1());
+            texts.add(session.getStep2Answer2());
+            texts.add(session.getStep3UserAnswer());
+
+            if (session.getLearningType() == LearningType.MONTHLY) {
+
+                texts.add(session.getStep4Content());
+
+            } else {
+
+                texts.add(session.getStep4Claim());
+                texts.add(session.getStep4Reason());
+                texts.add(session.getStep4Example());
+            }
+
+            texts.add(session.getStep5Writing());
+            texts.add(session.getStep5SpeechText());
         }
 
         return TopWordAnalyzer.findTopWord(texts);
