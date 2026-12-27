@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 public interface LearningSessionRepository
@@ -14,6 +15,22 @@ public interface LearningSessionRepository
     Optional<LearningSession> findByIdAndUserId(
             Long sessionId,
             Long userId
+    );
+
+    @Query("""
+            SELECT ls
+            FROM LearningSession ls
+            JOIN FETCH ls.dailySentence ds
+            JOIN FETCH ds.sentence
+            WHERE ls.user.id = :userId
+                AND ls.status = com.gdg.textalk.domain.learning.domain.SessionStatus.COMPLETED
+                AND ds.date BETWEEN :startDate AND :endDate
+            ORDER BY ds.date ASC
+            """)
+    List<LearningSession> findCompletedByUserAndDateRange(
+            @Param("userId") Long userId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
     );
 
     @Query(value = """
