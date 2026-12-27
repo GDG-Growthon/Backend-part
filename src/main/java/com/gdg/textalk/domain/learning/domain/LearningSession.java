@@ -67,6 +67,8 @@ public class LearningSession {
     private String step2Answer2;
 
     @Column(columnDefinition = "TEXT")
+    private String step3AiQuestion;
+    @Column(columnDefinition = "TEXT")
     private String step3UserAnswer;
 
     @Column(columnDefinition = "TEXT")
@@ -146,6 +148,10 @@ public class LearningSession {
         this.step2TemplateQ2 = templateQ2;
         this.step2Answer2 = answer2;
         touch(2);
+    }
+
+    public void saveStep3AiQuestion(String question) {
+        this.step3AiQuestion = question;
     }
 
     public void saveStep3(String userAnswer) {

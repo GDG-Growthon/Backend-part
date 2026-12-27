@@ -25,7 +25,7 @@ public class AiQuestionService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    @Transactional(readOnly = true)
+    @Transactional
     public AiQuestionResponse generateQuestion(Long sessionId) {
 
         LearningSession session =
@@ -53,6 +53,8 @@ public class AiQuestionService {
         );
 
         String question = extractQuestion(raw);
+
+        session.saveStep3AiQuestion(question);
 
         return new AiQuestionResponse(question);
     }

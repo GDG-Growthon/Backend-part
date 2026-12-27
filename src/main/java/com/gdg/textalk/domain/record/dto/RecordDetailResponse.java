@@ -4,38 +4,61 @@ import com.gdg.textalk.domain.learning.domain.LearningSession;
 import com.gdg.textalk.domain.learning.domain.LearningType;
 import com.gdg.textalk.domain.learning.domain.Step5Mode;
 import com.gdg.textalk.domain.learning.domain.StepFeedback;
+import lombok.Builder;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 
 public record RecordDetailResponse(
         Long sessionId,
         LocalDate date,
         String type,
         String sentence,
-        List<StepDetail> steps
+        List<StepDetail> steps,
+        Map<String, String> previousStepResults
 ) {
 
+    @Builder
     public record StepDetail(
             int step,
             String answer,
             String feedbackStatus,
-            String feedbackComment
+            String feedbackComment,
+
+            // STEP 2
+            String question1,
+            String answer1,
+            String question2,
+            String answer2,
+
+            // STEP 3
+            String aiQuestion,
+
+            // STEP 4
+            String claim,
+            String reason,
+            String example,
+            String content,
+
+            // STEP 5
+            String mode
     ) {
     }
 
     public static RecordDetailResponse of(
             LearningSession session,
-            List<StepFeedback> feedbacks
+            List<StepFeedback> feedbacks,
+            Map<String, String> previousStepResults
     ) {
 
         List<StepDetail> steps = List.of(
-                buildStep(1, session.getStep1Explanation(), feedbacks),
-                buildStep(2, joinStep2(session), feedbacks),
-                buildStep(3, session.getStep3UserAnswer(), feedbacks),
-                buildStep(4, resolveStep4(session), feedbacks),
-                buildStep(5, resolveStep5(session), feedbacks)
+                buildStep(session, 1, feedbacks),
+                buildStep(session, 2, feedbacks),
+                buildStep(session, 3, feedbacks),
+                buildStep(session, 4, feedbacks),
+                buildStep(session, 5, feedbacks)
         );
 
         return new RecordDetailResponse(
@@ -43,7 +66,8 @@ public record RecordDetailResponse(
                 resolveDate(session),
                 session.getLearningType().name(),
                 session.getSentence().getContent(),
-                steps
+                steps,
+                previousStepResults
         );
     }
 
@@ -62,26 +86,81 @@ public record RecordDetailResponse(
     }
 
     private static StepDetail buildStep(
+            LearningSession session,
             int step,
-            String answer,
             List<StepFeedback> feedbacks
     ) {
 
-        return feedbacks.stream()
+        StepDetail.StepDetailBuilder builder =
+                StepDetail.builder()
+                        .step(step);
+
+        feedbacks.stream()
                 .filter(f -> f.getStepNo() == step)
                 .findFirst()
-                .map(f -> new StepDetail(
-                        step,
-                        answer,
-                        f.getStatus().name(),
-                        f.getComment()
-                ))
-                .orElse(new StepDetail(
-                        step,
-                        answer,
-                        null,
-                        null
-                ));
+                .ifPresent(f -> {
+                    builder.feedbackStatus(f.getStatus().name());
+                    builder.feedbackComment(f.getComment());
+                });
+
+        switch (step) {
+
+            case 1 -> builder
+                    .answer(session.getStep1Explanation());
+
+            case 2 -> builder
+                    .answer(joinStep2(session))
+                    .question1(resolveQuestion1(session))
+                    .answer1(session.getStep2Answer1())
+                    .question2(session.getStep2TemplateQ2())
+                    .answer2(session.getStep2Answer2());
+
+            case 3 -> builder
+                    .answer(session.getStep3UserAnswer())
+                    .aiQuestion(session.getStep3AiQuestion());
+
+            case 4 -> {
+
+                builder.answer(resolveStep4(session));
+
+                if (session.getLearningType()
+                        == LearningType.MONTHLY) {
+
+                    builder.content(session.getStep4Content());
+
+                } else {
+
+                    builder.claim(session.getStep4Claim())
+                            .reason(session.getStep4Reason())
+                            .example(session.getStep4Example());
+                }
+            }
+
+            case 5 -> builder
+                    .answer(resolveStep5(session))
+                    .mode(session.getStep5Mode() == null
+                            ? null
+                            : session.getStep5Mode().name());
+
+            default -> throw new IllegalArgumentException(
+                    "잘못된 학습 단계입니다."
+            );
+        }
+
+        return builder.build();
+    }
+
+    private static String resolveQuestion1(
+            LearningSession session
+    ) {
+
+        String myQuestion = session.getStep2MyQuestion();
+
+        if (myQuestion != null && !myQuestion.isBlank()) {
+            return myQuestion;
+        }
+
+        return session.getStep2TemplateQ1();
     }
 
     private static String joinStep2(
