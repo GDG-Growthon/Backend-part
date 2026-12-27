@@ -1,8 +1,12 @@
 package com.gdg.textalk.domain.record.service;
 
+import com.gdg.textalk.domain.learning.domain.LearningSession;
+import com.gdg.textalk.domain.learning.domain.StepFeedback;
 import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
+import com.gdg.textalk.domain.learning.repository.StepFeedbackRepository;
 import com.gdg.textalk.domain.record.dto.LearningRecordResponse;
 import com.gdg.textalk.domain.record.dto.LearningRecordResponse.RecordItem;
+import com.gdg.textalk.domain.record.dto.RecordDetailResponse;
 import com.gdg.textalk.global.exception.BusinessException;
 import com.gdg.textalk.global.exception.ErrorCode;
 import com.gdg.textalk.global.util.TestDayResolver;
@@ -23,6 +27,7 @@ public class LearningRecordService {
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
 
     private final LearningSessionRepository sessionRepository;
+    private final StepFeedbackRepository stepFeedbackRepository;
 
     @Transactional(readOnly = true)
     public LearningRecordResponse getMonthRecords(
@@ -71,5 +76,17 @@ public class LearningRecordService {
                 records,
                 todayTestType
         );
+    }
+
+    @Transactional(readOnly = true)
+    public RecordDetailResponse getRecordDetail(Long userId, Long sessionId) {
+        LearningSession session = sessionRepository
+                .findByIdAndUserId(sessionId, userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.SESSION_NOT_FOUND));
+
+        List<StepFeedback> feedbacks = stepFeedbackRepository
+                .findBySessionIdOrderByStepNo(sessionId);
+
+        return RecordDetailResponse.of(session, feedbacks);
     }
 }

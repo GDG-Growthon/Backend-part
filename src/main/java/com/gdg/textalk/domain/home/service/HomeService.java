@@ -4,6 +4,7 @@ import com.gdg.textalk.domain.home.dto.HomeResponse;
 import com.gdg.textalk.domain.learning.domain.LearningType;
 import com.gdg.textalk.domain.learning.domain.SessionStatus;
 import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
+import com.gdg.textalk.domain.learning.service.WordStatService;
 import com.gdg.textalk.domain.user.domain.User;
 import com.gdg.textalk.domain.user.repository.UserRepository;
 import com.gdg.textalk.global.exception.BusinessException;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 
 @Service
@@ -24,6 +26,7 @@ public class HomeService {
 
     private final UserRepository userRepository;
     private final LearningSessionRepository sessionRepository;
+    private final WordStatService wordStatService;
 
     @Transactional(readOnly = true)
     public HomeResponse getHome(Long userId) {
@@ -52,12 +55,17 @@ public class HomeService {
 
         String testType = TestDayResolver.resolve(today);
 
+        String topWord = wordStatService.findMonthlyTopWord(
+                userId,
+                YearMonth.from(today)
+        );
+
         return new HomeResponse(
                 user.getStreakDays(),
                 todayCompleted,
                 testType,
                 Math.toIntExact(completedCount),
-                null
+                topWord
         );
     }
 }
