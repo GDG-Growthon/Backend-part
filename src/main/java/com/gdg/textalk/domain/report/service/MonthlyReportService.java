@@ -11,6 +11,7 @@ import com.gdg.textalk.domain.report.dto.MonthlyReportResponse.StepStat;
 import com.gdg.textalk.domain.user.repository.UserRepository;
 import com.gdg.textalk.global.exception.BusinessException;
 import com.gdg.textalk.global.exception.ErrorCode;
+import com.gdg.textalk.global.util.TopWordAnalyzer.WordCount;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -70,7 +71,6 @@ public class MonthlyReportService {
                 .withZoneSameInstant(ZoneId.systemDefault())
                 .toLocalDateTime();
 
-        // 해당 월의 전체 완료 학습 기록 조회
         List<LearningSession> sessions =
                 sessionRepository.findCompletedByUserAndDateRange(
                         userId,
@@ -78,7 +78,6 @@ public class MonthlyReportService {
                         end
                 );
 
-        // 일간 학습 기록만 분리
         List<LearningSession> dailySessions =
                 sessions.stream()
                         .filter(session ->
@@ -97,8 +96,12 @@ public class MonthlyReportService {
                 .map(this::toStepStat)
                 .toList();
 
-        String topWord =
-                wordStatService.findMonthlyTopWord(userId, target);
+        List<WordCount> topWords =
+                wordStatService.findTopWords(sessions);
+
+        String topWord = topWords.isEmpty()
+                ? null
+                : topWords.getFirst().word();
 
         return new MonthlyReportResponse(
                 year,
@@ -106,6 +109,7 @@ public class MonthlyReportService {
                 completedCount,
                 longestStreak,
                 topWord,
+                topWords,
                 steps
         );
     }
