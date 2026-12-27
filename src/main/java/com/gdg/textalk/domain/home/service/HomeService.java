@@ -6,11 +6,13 @@ import com.gdg.textalk.domain.learning.domain.SessionStatus;
 import com.gdg.textalk.domain.learning.repository.LearningSessionRepository;
 import com.gdg.textalk.domain.user.domain.User;
 import com.gdg.textalk.domain.user.repository.UserRepository;
+import com.gdg.textalk.global.exception.BusinessException;
+import com.gdg.textalk.global.exception.ErrorCode;
+import com.gdg.textalk.global.util.TestDayResolver;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
@@ -19,40 +21,43 @@ import java.time.ZoneId;
 public class HomeService {
 
     private static final ZoneId KST = ZoneId.of("Asia/Seoul");
-    private static final int MONTHLY_TEST_DAY = 27;
 
     private final UserRepository userRepository;
     private final LearningSessionRepository sessionRepository;
 
     @Transactional(readOnly = true)
     public HomeResponse getHome(Long userId) {
+
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("사용자를 찾을 수 없습니다."));
+                .orElseThrow(() ->
+                        new BusinessException(
+                                ErrorCode.USER_NOT_FOUND
+                        )
+                );
 
         LocalDate today = LocalDate.now(KST);
 
-        boolean todayCompleted = sessionRepository.existsCompletedToday(userId, today);
+        boolean todayCompleted =
+                sessionRepository.countCompletedToday(
+                        userId,
+                        today
+                ) > 0;
 
-        long completedCount = sessionRepository.countByUserIdAndLearningTypeAndStatus(
-                userId, LearningType.DAILY, SessionStatus.COMPLETED);
+        long completedCount =
+                sessionRepository.countByUserIdAndLearningTypeAndStatus(
+                        userId,
+                        LearningType.DAILY,
+                        SessionStatus.COMPLETED
+                );
 
-        String testType = resolveTestType(today);
+        String testType = TestDayResolver.resolve(today);
 
         return new HomeResponse(
                 user.getStreakDays(),
                 todayCompleted,
                 testType,
-                (int) completedCount,
-                null);
-    }
-
-    private String resolveTestType(LocalDate today) {
-        if (today.getDayOfMonth() == MONTHLY_TEST_DAY) {
-            return "MONTHLY";
-        }
-        if (today.getDayOfWeek() == DayOfWeek.SUNDAY) {
-            return "WEEKLY";
-        }
-        return null;
+                Math.toIntExact(completedCount),
+                null
+        );
     }
 }

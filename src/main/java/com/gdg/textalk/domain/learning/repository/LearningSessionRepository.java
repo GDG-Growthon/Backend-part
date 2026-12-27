@@ -1,11 +1,14 @@
 package com.gdg.textalk.domain.learning.repository;
 
 import com.gdg.textalk.domain.learning.domain.LearningSession;
+import com.gdg.textalk.domain.learning.domain.LearningType;
+import com.gdg.textalk.domain.learning.domain.SessionStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,21 +23,24 @@ public interface LearningSessionRepository
     @Query("""
             SELECT ls
             FROM LearningSession ls
-            JOIN FETCH ls.dailySentence ds
-            JOIN FETCH ds.sentence
+            LEFT JOIN FETCH ls.dailySentence ds
+            LEFT JOIN FETCH ds.sentence
+            LEFT JOIN FETCH ls.monthlySentence ms
+            LEFT JOIN FETCH ms.sentence
             WHERE ls.user.id = :userId
                 AND ls.status = com.gdg.textalk.domain.learning.domain.SessionStatus.COMPLETED
-                AND ds.date BETWEEN :startDate AND :endDate
-            ORDER BY ds.date ASC
+                AND ls.createdAt >= :startDate
+                AND ls.createdAt < :endDate
+            ORDER BY ls.createdAt ASC, ls.id ASC
             """)
     List<LearningSession> findCompletedByUserAndDateRange(
             @Param("userId") Long userId,
-            @Param("startDate") LocalDate startDate,
-            @Param("endDate") LocalDate endDate
+            @Param("startDate") LocalDateTime startDate,
+            @Param("endDate") LocalDateTime endDate
     );
 
     @Query(value = """
-            SELECT COUNT(*) > 0
+            SELECT COUNT(*)
             FROM learning_session ls
             JOIN daily_sentence ds
                 ON ls.daily_sentence_id = ds.id
@@ -44,15 +50,15 @@ public interface LearningSessionRepository
                 AND ls.status = 'COMPLETED'
                 AND ds.date = :today
             """, nativeQuery = true)
-    boolean existsCompletedToday(
+    long countCompletedToday(
             @Param("userId") Long userId,
             @Param("today") LocalDate today
     );
 
     long countByUserIdAndLearningTypeAndStatus(
             Long userId,
-            com.gdg.textalk.domain.learning.domain.LearningType learningType,
-            com.gdg.textalk.domain.learning.domain.SessionStatus status
+            LearningType learningType,
+            SessionStatus status
     );
 
     @Query(value = """

@@ -27,6 +27,7 @@ public enum ErrorCode {
     WEEKLY_TARGET_NOT_FOUND(HttpStatus.NOT_FOUND, "이번 주에 피드백이 완료된 학습 기록이 없습니다."),
     INVALID_LEARNING_STEP(HttpStatus.BAD_REQUEST, "학습 단계가 올바르지 않습니다."),
     SESSION_ALREADY_COMPLETED(HttpStatus.CONFLICT, "이미 완료된 학습 세션입니다."),
+    NOTIFICATION_NOT_FOUND(HttpStatus.NOT_FOUND, "알림을 찾을 수 없습니다."),
 
     // 음성 파일
     EMPTY_AUDIO_FILE(HttpStatus.BAD_REQUEST, "음성 파일이 비어있습니다."),
