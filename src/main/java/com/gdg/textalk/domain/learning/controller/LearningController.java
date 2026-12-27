@@ -7,8 +7,6 @@ import com.gdg.textalk.domain.learning.service.LearningService;
 import com.gdg.textalk.domain.sentence.dto.DailySentenceResponseDto;
 import com.gdg.textalk.domain.sentence.service.DailySentenceConcurrency;
 import com.gdg.textalk.domain.sentence.service.MonthlySentenceConcurrency;
-import com.gdg.textalk.global.exception.BusinessException;
-import com.gdg.textalk.global.exception.ErrorCode;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
